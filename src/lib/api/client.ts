@@ -65,7 +65,7 @@ export const handleApiError = (error: unknown): string => {
   if (axios.isAxiosError(error)) {
     if (!error.response) return 'Could not reach the server. Please try again.';
     const apiError = error.response.data as ApiError;
-    return apiError?.message || error.message || 'An error occurred';
+    return apiError?.details?.[0] || apiError?.message || error.message || 'An error occurred';
   }
   return error instanceof Error ? error.message : 'An unexpected error occurred';
 };

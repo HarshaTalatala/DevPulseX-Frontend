@@ -215,4 +215,5 @@ export interface ApiError {
   error: string;
   message: string;
   path: string;
+  details?: string[] | null; // one line per invalid field
 }
