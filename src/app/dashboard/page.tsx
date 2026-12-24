@@ -66,7 +66,7 @@ export default function DashboardPage() {
 
   const effectiveProjectId = selectedProjectId === 'none' ? undefined : (selectedProjectId || firstProjectId);
   const projectSelectValue = selectedProjectId === 'none' ? '' : (selectedProjectId ?? firstProjectId ?? '');
-  const isLive = Boolean(gh) && !ghError;
+  const isLive = Boolean(gh) && !gh?.stale && !ghError;
 
   const connectGitHub = async () => {
     const clientId = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID;

@@ -102,10 +102,21 @@ function CallbackInner() {
 
     const provider = isGoogle ? 'google' : 'github';
     const expectedOauthState = getPersistedOAuthState(provider);
-    if (!expectedOauthState) {
-      console.warn(`Missing persisted ${provider} OAuth state; continuing with backend validation.`);
-    } else if (expectedOauthState !== state) {
-      console.warn(`Persisted ${provider} OAuth state does not match callback state; continuing with backend validation.`);
+    // A missing or different state means this browser did not start the flow, so the
+    // code could belong to someone else's account (login CSRF). The API cannot check
+    // this itself: third-party cookies are blocked between the two domains.
+    if (!expectedOauthState || expectedOauthState !== state) {
+      clearTimeout(timeoutId);
+      clearPersistedOAuthState(provider);
+      const error = 'Sign-in could not be verified. Please try again.';
+      if (isPopup && window.opener) {
+        window.opener.postMessage({ type: 'GOOGLE_AUTH_ERROR', error }, window.location.origin);
+        window.close();
+      } else {
+        toast.error(error);
+        router.replace('/login');
+      }
+      return;
     }
 
     // If opened in popup and it's Google OAuth, send code to parent window

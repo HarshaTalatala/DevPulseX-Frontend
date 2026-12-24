@@ -21,6 +21,8 @@ export type GithubInsights = {
   fetchedAt?: string;
   avatarUrl?: string;
   profileUrl?: string;
+  // True when GitHub is unavailable and this is the last good result (see fetchedAt)
+  stale?: boolean;
 };
 
 export type GithubRepository = {
