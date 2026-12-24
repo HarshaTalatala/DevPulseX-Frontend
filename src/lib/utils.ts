@@ -1,5 +1,33 @@
+/** Local calendar day as YYYY-MM-DD. */
+export const toLocalDay = (date: string | Date): string => {
+  const d = new Date(date);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
+
+/** A due date is a plain day (YYYY-MM-DD), so something due today is not overdue. */
+export const isOverdue = (dueDate: string | undefined | null): boolean => {
+  return !!dueDate && dueDate.slice(0, 10) < toLocalDay(new Date());
+};
+
+export const downloadCsv = (filename: string, rows: (string | number)[][]): void => {
+  const cell = (value: string | number) => {
+    // Spreadsheets run text that starts like a formula, so prefix it
+    const text = typeof value === 'string' && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
+    return `"${text.replace(/"/g, '""')}"`;
+  };
+  const csv = rows.map((row) => row.map(cell).join(',')).join('\n');
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
 export const formatDate = (date: string | Date): string => {
-  return new Date(date).toLocaleDateString('en-US', {
+  // A date without a time would be read as UTC midnight, which is the day before in the Americas
+  const isPlainDay = typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date);
+  return new Date(isPlainDay ? `${date}T00:00:00` : date).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
     day: 'numeric',

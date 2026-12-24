@@ -28,6 +28,8 @@ export const useCreateDeployment = () => {
       return deploymentsApi.create(data);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['deployments'] });
     },
   });
@@ -42,6 +44,8 @@ export const useUpdateDeployment = () => {
       return deploymentsApi.update(id, data);
     },
     onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['deployments'] });
       queryClient.invalidateQueries({ queryKey: ['deployments', variables.id] });
     },
@@ -57,6 +61,8 @@ export const useTransitionDeploymentStatus = () => {
       return deploymentsApi.transitionStatus(id, status);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['deployments'] });
     },
   });
@@ -71,6 +77,8 @@ export const useDeleteDeployment = () => {
       return deploymentsApi.delete(id);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['deployments'] });
     },
   });

@@ -25,21 +25,20 @@ export type GithubInsights = {
   stale?: boolean;
 };
 
+// The backend passes GitHub's own repository JSON through
 export type GithubRepository = {
   id: number;
   name: string;
-  fullName: string;
+  full_name: string;
   description: string | null;
-  url: string;
+  html_url: string;
   language: string | null;
-  stars: number;
-  forks: number;
-  openIssues: number;
-  isPrivate: boolean;
-  createdAt: string;
-  updatedAt: string;
-  defaultBranch: string;
-  topics: string[];
+  stargazers_count: number;
+  forks_count: number;
+  open_issues_count: number;
+  private: boolean;
+  updated_at: string;
+  topics?: string[];
 };
 
 export const githubApi = {

@@ -28,6 +28,8 @@ export const useCreateTask = () => {
       return tasksApi.create(data);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
   });
@@ -42,6 +44,8 @@ export const useUpdateTask = () => {
       return tasksApi.update(id, data);
     },
     onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['tasks', variables.id] });
     },
@@ -57,6 +61,8 @@ export const useAssignTask = () => {
       return tasksApi.assign(id, userId);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
   });
@@ -71,6 +77,8 @@ export const useTransitionTaskStatus = () => {
       return tasksApi.transitionStatus(id, status);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
   });
@@ -85,6 +93,8 @@ export const useDeleteTask = () => {
       return tasksApi.delete(id);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
     },
   });

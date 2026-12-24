@@ -93,6 +93,23 @@ export interface ProjectDto {
   name: string;
   teamId: number;
   trelloBoardId?: string | null;
+
+  // Read-only: set while a GitHub repository sends webhooks to this project
+  githubRepo?: string | null;
+  productionEnvironment?: string | null;
+  lastWebhookAt?: string | null;
+}
+
+export interface ConnectWebhookRequest {
+  repo: string; // owner/name
+  productionEnvironment?: string;
+}
+
+export interface ConnectWebhookResponse {
+  repo: string;
+  path: string;
+  secret: string; // shown once
+  events: string[];
 }
 
 // Task Types
@@ -119,9 +136,11 @@ export interface IssueDto {
 export interface CommitDto {
   id: number;
   projectId: number;
-  userId: number;
+  userId: number | null; // null when a pushed commit's author has no account here
   message: string;
   timestamp: string; // Instant as ISO string
+  sha?: string | null;
+  authorName?: string | null;
 }
 
 // Deployment Types
@@ -130,6 +149,8 @@ export interface DeploymentDto {
   projectId: number;
   status: DeploymentStatus;
   timestamp: string; // Instant as ISO string
+  sha?: string | null;
+  environment?: string | null;
 }
 
 // Dashboard Types
@@ -159,6 +180,17 @@ export interface UserMetricsDto {
   totalCommits: number;
   totalIssuesAssigned: number;
   issuesByStatus: Record<string, number>;
+}
+
+// DORA metrics. The nullable ones are null when there is nothing to measure yet.
+export interface DeliveryMetricsDto {
+  days: number;
+  deployments: number;
+  failedDeployments: number;
+  deploymentsPerWeek: number;
+  leadTimeHours: number | null;
+  changeFailureRatePercent: number | null;
+  recoveryTimeHours: number | null;
 }
 
 export interface DashboardDto {

@@ -1,52 +1,26 @@
 'use client';
 
-import { Suspense, lazy, useMemo, useState } from 'react';
-import dynamic from 'next/dynamic';
+import { useMemo, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/Card';
 import { StatCard } from '@/components/ui/StatCard';
-import { ProgressRing } from '@/components/ui/ProgressRing';
-import DashboardSkeleton, { SkeletonChart } from '@/components/ui/DashboardSkeleton';
-import { useDashboard, useProjectMetrics, useUserMetrics } from '@/hooks/useDashboard';
+import DashboardSkeleton from '@/components/ui/DashboardSkeleton';
+import DeliveryMetrics from '@/components/DeliveryMetrics';
+import { isDemoMode } from '@/lib/demoMode';
 import { FolderKanban, Users, CheckSquare, GitCommit, AlertCircle, Rocket, TrendingUp, Activity, Zap } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useGithubInsights } from '@/hooks/useGithub';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, PieChart, Pie, Cell, LineChart, Line, Area, AreaChart } from 'recharts';
 import TrelloBoardViewer from '@/components/TrelloBoardViewer';
 import TrelloBoardSelector from '@/components/TrelloBoardSelector';
-import TrelloAccountLink from '@/components/TrelloAccountLink';
 import OAuthAccountsStatus from '@/components/OAuthAccountsStatus';
 import { useProjects } from '@/hooks/useProjects';
 import { ProjectDto } from '@/types';
+import { handleApiError } from '@/lib/api/client';
 import { authApi } from '@/lib/api/auth';
 import { generateOAuthState, persistOAuthState, resolveOAuthRedirectUri } from '@/lib/oauthState';
 
-// Lazy load heavy components for better performance
-const AnimatedChart = dynamic(
-  () => import('@/components/ui/AnimatedChart').then((mod) => ({ default: mod.AnimatedChart })),
-  {
-    ssr: false,
-    loading: () => <SkeletonChart />,
-  }
-);
-
-const GradientCard = dynamic(
-  () => import('@/components/ui/AnimatedCard').then((mod) => ({ default: mod.GradientCard })),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="h-32 bg-gray-100 dark:bg-gray-800 rounded-xl animate-pulse"></div>
-    ),
-  }
-);
-
-const COLORS = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899'];
-
 export default function DashboardPage() {
-  const { data: dashboard, isLoading: dashboardLoading } = useDashboard();
-  const { data: projectMetrics, isLoading: projectsLoading } = useProjectMetrics();
-  const { data: userMetrics, isLoading: usersLoading } = useUserMetrics();
   const { data: gh, isLoading: ghLoading, error: ghError } = useGithubInsights();
   const { data: projectsData, isLoading: projectsQueryLoading, error: projectsQueryError } = useProjects();
   const [activeTab, setActiveTab] = useState<'overview' | 'trello' | 'accounts'>('overview');
@@ -66,7 +40,7 @@ export default function DashboardPage() {
 
   const effectiveProjectId = selectedProjectId === 'none' ? undefined : (selectedProjectId || firstProjectId);
   const projectSelectValue = selectedProjectId === 'none' ? '' : (selectedProjectId ?? firstProjectId ?? '');
-  const isLive = Boolean(gh) && !gh?.stale && !ghError;
+  const isLive = Boolean(gh) && !gh?.stale && !ghError && !isDemoMode();
 
   const connectGitHub = async () => {
     const clientId = process.env.NEXT_PUBLIC_GITHUB_CLIENT_ID;
@@ -81,7 +55,7 @@ export default function DashboardPage() {
       await authApi.prepareOAuthState('github', state);
 
       const redirectUri = encodeURIComponent(resolveOAuthRedirectUri(process.env.NEXT_PUBLIC_GITHUB_REDIRECT_URI));
-      const scope = encodeURIComponent('read:user,repo,user:email');
+      const scope = encodeURIComponent('read:user user:email');
       const url = `https://github.com/login/oauth/authorize?client_id=${clientId}&redirect_uri=${redirectUri}&scope=${scope}&state=${encodeURIComponent(state)}`;
       window.location.href = url;
     } catch {
@@ -132,7 +106,7 @@ export default function DashboardPage() {
                   {isLive && <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>}
                   <span className={`relative inline-flex rounded-full h-2 w-2 ${isLive ? 'bg-green-500' : 'bg-gray-400 dark:bg-gray-500'}`}></span>
                 </span>
-                <span className="font-medium text-sm">{isLive ? 'Live' : 'Cached / Demo'}</span>
+                <span className="font-medium text-sm">{isLive ? 'Live' : isDemoMode() ? 'Demo data' : gh ? 'Cached' : 'Not connected'}</span>
               </div>
             </motion.div>
           </motion.div>
@@ -201,7 +175,7 @@ export default function DashboardPage() {
                   Failed to Load GitHub Data
                 </h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  {ghError?.message || 'Please check your connection and try again.'}
+                  {handleApiError(ghError)}
                 </p>
               </div>
             )
@@ -416,6 +390,7 @@ export default function DashboardPage() {
               </button>
             </div>
           )}
+          <DeliveryMetrics />
           </>
           )}
 

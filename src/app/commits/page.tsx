@@ -8,7 +8,12 @@ import { useCommits, useDeleteCommit } from '@/hooks/useCommits';
 import { useProjects } from '@/hooks/useProjects';
 import { useUsers } from '@/hooks/useUsers';
 import { Plus, Trash2, Search, List, BarChart3, GitCommit, Calendar, User, FolderKanban, Sparkles, GitBranch } from 'lucide-react';
-import { formatDateTime } from '@/lib/utils';
+import { formatDateTime, toLocalDay } from '@/lib/utils';
+import { handleApiError } from '@/lib/api/client';
+import { isDemoMode } from '@/lib/demoMode';
+import { usePermissions } from '@/hooks/usePermissions';
+import CommitModal from '@/components/CommitModal';
+import { CommitDto } from '@/types';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ResponsiveContainer, BarChart, Bar, CartesianGrid, XAxis, YAxis, Tooltip } from 'recharts';
@@ -20,6 +25,9 @@ export default function CommitsPage() {
   const { data: projects } = useProjects();
   const { data: users } = useUsers();
   const deleteMutation = useDeleteCommit();
+  const { isAdmin } = usePermissions();
+  const demoMode = isDemoMode();
+  const [modalOpen, setModalOpen] = useState(false);
 
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [searchQuery, setSearchQuery] = useState('');
@@ -29,12 +37,16 @@ export default function CommitsPage() {
   const [toDate, setToDate] = useState<string>('');
 
   const handleDelete = async (id: number, message: string) => {
+    if (demoMode) {
+      toast.error('Demo mode is read-only');
+      return;
+    }
     if (confirm(`Delete commit #${id}?\n\n${message.substring(0, 80)}${message.length > 80 ? '…' : ''}`)) {
       try {
         await deleteMutation.mutateAsync(id);
         toast.success('Commit deleted successfully');
       } catch (error) {
-        toast.error('Failed to delete commit');
+        toast.error(handleApiError(error));
       }
     }
   };
@@ -43,20 +55,21 @@ export default function CommitsPage() {
     return projects?.find((p) => p.id === projectId)?.name || 'Unknown';
   };
 
-  const getUserName = (userId: number) => {
-    return users?.find((u) => u.id === userId)?.name || 'Unknown';
+  // A pushed commit's author may have no account here, only a Git name
+  const getAuthorName = (commit: CommitDto) => {
+    return users?.find((u) => u.id === commit.userId)?.name || commit.authorName || 'Unknown';
   };
 
   // filtering
   const filteredCommits = useMemo(() => {
     return commits?.filter((c) => {
       const q = searchQuery.toLowerCase();
-      const matchesText = c.message.toLowerCase().includes(q) || String(c.id).includes(q);
+      const matchesText = c.message.toLowerCase().includes(q) || String(c.id).includes(q) || !!c.sha?.startsWith(q);
       const matchesProject = projectFilter === 'ALL' || c.projectId === projectFilter;
       const matchesUser = userFilter === 'ALL' || c.userId === userFilter;
-      const ts = new Date(c.timestamp).getTime();
-      const afterFrom = !fromDate || ts >= new Date(fromDate).getTime();
-      const beforeTo = !toDate || ts <= new Date(toDate).getTime() + 24*60*60*1000 - 1;
+      const day = toLocalDay(c.timestamp);
+      const afterFrom = !fromDate || day >= fromDate;
+      const beforeTo = !toDate || day <= toDate;
       return matchesText && matchesProject && matchesUser && afterFrom && beforeTo;
     }) || [];
   }, [commits, searchQuery, projectFilter, userFilter, fromDate, toDate]);
@@ -64,7 +77,7 @@ export default function CommitsPage() {
   // stats
   const stats = useMemo(() => {
     const total = filteredCommits.length;
-    const uniqueUsers = new Set(filteredCommits.map(c => c.userId)).size;
+    const uniqueUsers = new Set(filteredCommits.map(c => c.userId ?? c.authorName)).size;
     const today = new Date();
     const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
     const commitsToday = filteredCommits.filter(c => new Date(c.timestamp).getTime() >= startOfToday).length;
@@ -79,8 +92,8 @@ export default function CommitsPage() {
     for (let i = days - 1; i >= 0; i--) {
       const d = new Date(today);
       d.setDate(today.getDate() - i);
-      const key = d.toISOString().slice(0, 10);
-      const count = filteredCommits.filter(c => c.timestamp.slice(0,10) === key).length;
+      const key = toLocalDay(d);
+      const count = filteredCommits.filter(c => toLocalDay(c.timestamp) === key).length;
       arr.push({ date: key.slice(5), count });
     }
     return arr;
@@ -216,7 +229,7 @@ export default function CommitsPage() {
                 transition={{ duration: 0.5, delay: 0.2 }}
                 className="w-full sm:w-auto"
               >
-                <Button className="w-full sm:w-auto bg-gradient-to-r from-gray-900 to-gray-800 dark:from-white dark:to-gray-100 text-white dark:text-black hover:shadow-lg hover:shadow-gray-900/20 dark:hover:shadow-white/20 transition-all duration-300 border-0">
+                <Button disabled={demoMode} onClick={() => setModalOpen(true)} className="w-full sm:w-auto bg-gradient-to-r from-gray-900 to-gray-800 dark:from-white dark:to-gray-100 text-white dark:text-black hover:shadow-lg hover:shadow-gray-900/20 dark:hover:shadow-white/20 transition-all duration-300 border-0">
                   <Plus className="h-4 w-4 mr-2" />
                   New Commit
                 </Button>
@@ -440,7 +453,7 @@ export default function CommitsPage() {
                               {commit.message}
                             </div>
                             <div className="inline-flex items-center gap-1.5 mt-1.5 px-2 py-0.5 rounded-md bg-gray-100 dark:bg-white/5 border border-gray-200/50 dark:border-white/10">
-                              <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">#{commit.id}</span>
+                              <span className="text-[10px] font-semibold text-gray-500 dark:text-gray-400">{commit.sha ? commit.sha.slice(0, 7) : `#${commit.id}`}</span>
                             </div>
                           </td>
                           <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
@@ -452,23 +465,24 @@ export default function CommitsPage() {
                           <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap">
                             <div className="flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium text-gray-900 dark:text-white">
                               <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-gradient-to-br from-gray-600 via-gray-700 to-gray-800 dark:from-gray-400 dark:via-gray-500 dark:to-gray-600 flex items-center justify-center text-white text-[10px] sm:text-xs font-bold shadow-sm">
-                                {getUserName(commit.userId).charAt(0).toUpperCase()}
+                                {getAuthorName(commit).charAt(0).toUpperCase()}
                               </div>
-                              <span className="hidden sm:inline">{getUserName(commit.userId)}</span>
+                              <span className="hidden sm:inline">{getAuthorName(commit)}</span>
                             </div>
                           </td>
                           <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-xs sm:text-sm text-gray-600 dark:text-gray-400">
                             {formatDateTime(commit.timestamp)}
                           </td>
                           <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-right">
-                            <motion.button 
+                            {isAdmin && <motion.button 
+                              aria-label={`Delete commit ${commit.id}`}
                               onClick={()=>handleDelete(commit.id, commit.message)} 
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
                               className="p-1.5 sm:p-2 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition-all duration-200 group"
                             >
                               <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 group-hover:text-gray-700 dark:group-hover:text-gray-300 transition-colors"/>
-                            </motion.button>
+                            </motion.button>}
                           </td>
                         </motion.tr>
                       ))}
@@ -490,6 +504,7 @@ export default function CommitsPage() {
             </motion.div>
           )}
         </div>
+        <CommitModal open={modalOpen} onClose={() => setModalOpen(false)} projects={projects} users={users} />
       </DashboardLayout>
     </ProtectedRoute>
   );

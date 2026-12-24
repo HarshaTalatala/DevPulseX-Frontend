@@ -1,5 +1,5 @@
 import apiClient from './client';
-import { DashboardDto, ProjectMetricsDto, UserMetricsDto } from '@/types';
+import { DashboardDto, DeliveryMetricsDto, ProjectMetricsDto, UserMetricsDto } from '@/types';
 
 export const dashboardApi = {
   getSummary: async (): Promise<DashboardDto> => {
@@ -14,6 +14,13 @@ export const dashboardApi = {
 
   getUserMetrics: async (): Promise<UserMetricsDto[]> => {
     const response = await apiClient.get<UserMetricsDto[]>('/dashboard/users');
+    return response.data;
+  },
+
+  getDeliveryMetrics: async (projectId?: number, days = 30): Promise<DeliveryMetricsDto> => {
+    const response = await apiClient.get<DeliveryMetricsDto>('/dashboard/delivery-metrics', {
+      params: { projectId, days },
+    });
     return response.data;
   },
 };

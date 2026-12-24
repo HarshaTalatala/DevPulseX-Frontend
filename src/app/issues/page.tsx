@@ -13,6 +13,9 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { IssueDto, IssueStatus } from '@/types';
 import IssueModal, { IssueFormValues } from '@/components/IssueModal';
 import { DndContext, DragEndEvent, useDraggable, useDroppable } from '@dnd-kit/core';
+import { useBoardSensors } from '@/hooks/useBoardSensors';
+import { usePermissions } from '@/hooks/usePermissions';
+import { handleApiError } from '@/lib/api/client';
 import { isDemoMode } from '@/lib/demoMode';
 
 type ViewMode = 'kanban' | 'list';
@@ -46,6 +49,8 @@ export default function IssuesPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingIssue, setEditingIssue] = useState<IssueDto | null>(null);
   const demoMode = isDemoMode();
+  const sensors = useBoardSensors();
+  const { isAdmin } = usePermissions();
 
   const handleDelete = async (id: number, description: string) => {
     if (demoMode) {
@@ -57,7 +62,7 @@ export default function IssuesPage() {
         await deleteMutation.mutateAsync(id);
         toast.success('Issue deleted successfully');
       } catch (error) {
-        toast.error('Failed to delete issue');
+        toast.error(handleApiError(error));
       }
     }
   };
@@ -71,7 +76,7 @@ export default function IssuesPage() {
       await transitionMutation.mutateAsync({ id, status });
       toast.success('Issue status updated');
     } catch (error) {
-      toast.error('Failed to update issue status');
+      toast.error(handleApiError(error));
     }
   };
 
@@ -88,11 +93,9 @@ export default function IssuesPage() {
         await createMutation.mutateAsync(values);
         toast.success('Issue reported');
       }
-    } catch (e) {
-      toast.error('Failed to save issue');
-    } finally {
-      setEditingIssue(null);
-      setModalOpen(false);
+    } catch (error) {
+      toast.error(handleApiError(error));
+      throw error; // keeps the dialog open with what was typed
     }
   };
 
@@ -397,6 +400,7 @@ export default function IssuesPage() {
           {filteredIssues && filteredIssues.length > 0 ? (
             viewMode === 'kanban' ? (
               <DndContext
+                sensors={sensors}
                 onDragEnd={(event: DragEndEvent) => {
                   if (demoMode) {
                     toast.error('Demo mode is read-only');
@@ -458,7 +462,7 @@ export default function IssuesPage() {
                                   setEditingIssue(issue);
                                   setModalOpen(true);
                                 }}
-                                onDelete={() => handleDelete(issue.id, issue.description)}
+                                onDelete={isAdmin ? () => handleDelete(issue.id, issue.description) : undefined}
                                 getProjectName={getProjectName}
                                 getUserName={getUserName}
                                 statusColors={statusColors}
@@ -527,8 +531,9 @@ export default function IssuesPage() {
                             </select>
                           </td>
                           <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-right">
-                            <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                            <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-200">
                               <motion.button
+                aria-label="Edit issue"
                                 whileHover={{ scale: 1.1 }}
                                 whileTap={{ scale: 0.95 }}
                                 onClick={() => { setEditingIssue(issue); setModalOpen(true); }}
@@ -536,14 +541,15 @@ export default function IssuesPage() {
                               >
                                 <Edit2 className="h-4 w-4 text-gray-600 dark:text-gray-400" />
                               </motion.button>
-                              <motion.button
+                              {isAdmin && <motion.button
+                aria-label="Delete issue"
                                 whileHover={{ scale: 1.1 }}
                                 whileTap={{ scale: 0.95 }}
                                 onClick={() => handleDelete(issue.id, issue.description)}
                                 className="p-2 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors"
                               >
                                 <Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" />
-                              </motion.button>
+                              </motion.button>}
                             </div>
                           </td>
                         </motion.tr>
@@ -628,17 +634,17 @@ function DraggableIssueCard({
   index: number;
   columnIndex: number;
   onEdit: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
   getProjectName: (id: number) => string;
   getUserName: (id: number) => string;
   statusColors: Record<IssueStatus, string>;
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({ id });
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined;
 
   return (
     <div
-      ref={setNodeRef}
+      ref={(node) => { setNodeRef(node); setActivatorNodeRef(node); }}
       style={style}
       {...listeners}
       {...attributes}
@@ -668,8 +674,9 @@ function DraggableIssueCard({
                 {issue.description}
               </h4>
             </div>
-            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200">
+            <div className="flex gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-all duration-200">
               <motion.button
+                aria-label="Edit issue"
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
                 onClick={(e) => { e.stopPropagation(); onEdit(); }}
@@ -677,14 +684,15 @@ function DraggableIssueCard({
               >
                 <Edit2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-gray-600 dark:text-gray-400" />
               </motion.button>
-              <motion.button
+              {onDelete && <motion.button
+                aria-label="Delete issue"
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
                 onClick={(e) => { e.stopPropagation(); onDelete(); }}
                 className="p-1 sm:p-1.5 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors"
               >
                 <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-red-600 dark:text-red-400" />
-              </motion.button>
+              </motion.button>}
             </div>
           </div>
 

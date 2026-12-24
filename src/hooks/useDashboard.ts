@@ -1,6 +1,6 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { dashboardApi } from '@/lib/api/dashboard';
-import { demoDashboardSummary, demoProjectMetrics, demoUserMetrics } from '@/lib/demoData';
+import { demoDashboardSummary, demoDeliveryMetrics, demoProjectMetrics, demoUserMetrics } from '@/lib/demoData';
 import { isDemoMode } from '@/lib/demoMode';
 
 export const useDashboard = () => {
@@ -28,5 +28,14 @@ export const useUserMetrics = () => {
     queryFn: () => (isDemoMode() ? Promise.resolve(demoUserMetrics) : dashboardApi.getUserMetrics()),
     staleTime: 5 * 60 * 1000,
     gcTime: 10 * 60 * 1000,
+  });
+};
+
+// Keyed under 'dashboard' so that changes to deployments and commits refresh it
+export const useDeliveryMetrics = (projectId?: number, days = 30) => {
+  return useQuery({
+    queryKey: ['dashboard', 'delivery-metrics', projectId ?? 'all', days],
+    queryFn: () => (isDemoMode() ? Promise.resolve(demoDeliveryMetrics(projectId, days)) : dashboardApi.getDeliveryMetrics(projectId, days)),
+    staleTime: 60 * 1000,
   });
 };
