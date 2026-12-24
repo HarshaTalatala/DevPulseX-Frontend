@@ -140,17 +140,17 @@ export default function LandingPage() {
               </span>
               
               {/* Mobile: zigzag alternating layout */}
-              <span className="sm:hidden flex flex-col items-start gap-0.5 text-left max-w-xs mx-auto text-6xl">
+              <span className="sm:hidden flex flex-col items-start gap-0.5 text-left max-w-xs mx-auto text-5xl">
                 <span className="self-start bg-gradient-to-b from-gray-900 to-gray-600 dark:from-white dark:to-gray-400 bg-clip-text text-transparent">
                   Measure
                 </span>
-                <span className="self-start pl-12 bg-gradient-to-b from-gray-600 to-gray-900 dark:from-gray-400 dark:to-white bg-clip-text text-transparent">
+                <span className="self-start pl-8 bg-gradient-to-b from-gray-600 to-gray-900 dark:from-gray-400 dark:to-white bg-clip-text text-transparent">
                   Improve.
                 </span>
                 <span className="self-start bg-gradient-to-b from-gray-900 to-gray-600 dark:from-white dark:to-gray-400 bg-clip-text text-transparent">
                   Empower
                 </span>
-                <span className="self-start pl-12 bg-gradient-to-b from-gray-600 to-gray-900 dark:from-gray-400 dark:to-white bg-clip-text text-transparent">
+                <span className="self-start pl-8 bg-gradient-to-b from-gray-600 to-gray-900 dark:from-gray-400 dark:to-white bg-clip-text text-transparent">
                   Developers.
                 </span>
               </span>
@@ -172,7 +172,7 @@ export default function LandingPage() {
             transition={{ duration: 0.6, delay: 0.5 }}
             className="text-sm sm:text-base md:text-lg text-gray-500 dark:text-gray-500 mb-8 sm:mb-10 md:mb-12 max-w-lg sm:max-w-2xl mx-auto leading-relaxed px-4"
           >
-            The all-in-one developer productivity dashboard that brings clarity to your team's performance with real-time insights and actionable metrics.
+            The all-in-one developer productivity dashboard that brings clarity to your team&apos;s performance, with delivery metrics measured from your own GitHub activity.
           </motion.p>
 
           <motion.div
@@ -218,10 +218,10 @@ export default function LandingPage() {
             className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 max-w-5xl mx-auto"
           >
             {[
-              { label: 'Active Teams', value: '500+' },
-              { label: 'Commits Tracked', value: '1M+' },
-              { label: 'Deployments', value: '50K+' },
-              { label: 'Time Saved', value: '10K hrs' },
+              { label: 'DORA Metrics', value: '4' },
+              { label: 'Integrations', value: '3' },
+              { label: 'Access Roles', value: '3' },
+              { label: 'Demo Mode', value: '1-click' },
             ].map((stat, index) => (
               <motion.div
                 key={index}
@@ -272,25 +272,25 @@ export default function LandingPage() {
                 icon: BarChart3,
                 title: 'Advanced Analytics',
                 description:
-                  'Deep insights into code quality, velocity, and team performance with beautiful visualizations.',
+                  'Deployment frequency, lead time, change failure rate and recovery time for every project.',
               },
               {
                 icon: GitBranch,
                 title: 'GitHub Insights',
                 description:
-                  'Seamless integration with GitHub to track commits, pull requests, and repository activity.',
+                  'Link your GitHub account to see your repositories, pull requests, issues and recent activity.',
               },
               {
                 icon: Users,
                 title: 'Team Metrics',
                 description:
-                  'Monitor individual and team contributions, identify bottlenecks, and optimize workflows.',
+                  'Organize people into teams and track their tasks, issues and commits in one place.',
               },
               {
                 icon: Zap,
-                title: 'Smart Automation',
+                title: 'Automatic Tracking',
                 description:
-                  'Automate routine tasks, set up alerts, and get notified about critical events instantly.',
+                  'Signed GitHub webhooks record pushes and deployments as they happen, with no manual entry.',
               },
             ].map((feature, index) => (
               <motion.div
@@ -338,13 +338,13 @@ export default function LandingPage() {
                 Built for modern development teams
               </h2>
               <p className="text-lg sm:text-xl text-gray-600 dark:text-gray-400 mb-10 leading-relaxed max-w-2xl mx-auto lg:mx-0">
-                DevPulseX adapts to your workflow, whether you're a solo developer or managing multiple teams across different projects.
+                DevPulseX adapts to your workflow, whether you&apos;re a solo developer or managing multiple teams across different projects.
               </p>
               <div className="space-y-5 max-w-xl mx-auto lg:mx-0">
                 {[
-                  { icon: Activity, text: 'Real-time activity monitoring' },
-                  { icon: TrendingUp, text: 'Predictive analytics and trends' },
-                  { icon: Shield, text: 'Enterprise-grade security' },
+                  { icon: Activity, text: 'Pushes and deployments recorded from GitHub' },
+                  { icon: TrendingUp, text: 'Delivery metrics for every project' },
+                  { icon: Shield, text: 'Role-based access, scoped to each team' },
                 ].map((item, index) => (
                   <motion.div
                     key={index}
@@ -387,10 +387,10 @@ export default function LandingPage() {
                   <div className="flex items-center justify-between border-b border-gray-200/60 dark:border-gray-800/60 pb-3">
                     <div>
                       <h4 className="text-base sm:text-lg md:text-xl font-bold text-gray-900 dark:text-white tracking-tight mb-1">
-                        Live Analytics Dashboard
+                        Analytics Dashboard
                       </h4>
                       <p className="text-xs sm:text-sm text-gray-500 dark:text-gray-500 font-medium">
-                        Real-time performance metrics
+                        Example data
                       </p>
                     </div>
                       <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-gray-50 dark:bg-gray-800 border border-gray-200/60 dark:border-gray-800/60 shadow-sm">
@@ -398,7 +398,7 @@ export default function LandingPage() {
                         <div className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
                         <div className="absolute inset-0 w-2 h-2 rounded-full bg-green-500/40 animate-ping" />
                       </div>
-                      <span className="text-[10px] sm:text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Live</span>
+                      <span className="text-[10px] sm:text-xs font-semibold text-gray-700 dark:text-gray-300 uppercase tracking-wider">Preview</span>
                     </div>
                   </div>
 
@@ -564,7 +564,7 @@ export default function LandingPage() {
                 viewport={{ once: true }}
                 className="text-lg sm:text-xl text-gray-600 dark:text-gray-400 mb-8 max-w-3xl mx-auto leading-relaxed"
               >
-                Join thousands of developers already using DevPulseX to ship better code, faster.
+                Connect a repository and see how your team really ships.
               </motion.p>
 
               {/* Trust indicators */}
@@ -581,7 +581,7 @@ export default function LandingPage() {
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-1 h-1 rounded-full bg-gray-400 dark:bg-gray-600" />
-                  <span className="font-medium">No credit card required</span>
+                  <span className="font-medium">Demo without sign-up</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <div className="w-1 h-1 rounded-full bg-gray-400 dark:bg-gray-600" />
@@ -617,7 +617,7 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Main Footer Content */}
           <div className="py-12 sm:py-16">
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 mb-12">
+            <div className="grid grid-cols-2 md:grid-cols-3 gap-8 mb-12">
               {/* Platform */}
               <div>
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-4 uppercase tracking-wider">
@@ -644,7 +644,7 @@ export default function LandingPage() {
                   Features
                 </h3>
                 <ul className="space-y-3">
-                  {['Commit Tracking', 'Issue Management', 'Deployments', 'Reports'].map((item) => (
+                  {['Commit Tracking', 'Issue Management', 'Deployments', 'Delivery Metrics'].map((item) => (
                     <li key={item}>
                       <button
                         type="button"
@@ -658,41 +658,25 @@ export default function LandingPage() {
                 </ul>
               </div>
 
-              {/* Resources */}
+              {/* Source */}
               <div>
                 <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-4 uppercase tracking-wider">
-                  Resources
+                  Source
                 </h3>
                 <ul className="space-y-3">
-                  {['Documentation', 'API Reference', 'GitHub', 'Support'].map((item) => (
-                    <li key={item}>
-                      <button
-                        type="button"
-                        onClick={handleGetStarted}
+                  {[
+                    { label: 'Backend', href: 'https://github.com/HarshaTalatala/DevPulseX-Backend' },
+                    { label: 'Frontend', href: 'https://github.com/HarshaTalatala/DevPulseX-Frontend' },
+                  ].map((item) => (
+                    <li key={item.label}>
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
                         className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
                       >
-                        {item}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              {/* Company */}
-              <div>
-                <h3 className="text-sm font-semibold text-gray-900 dark:text-white mb-4 uppercase tracking-wider">
-                  Company
-                </h3>
-                <ul className="space-y-3">
-                  {['About', 'Privacy', 'Terms', 'Contact'].map((item) => (
-                    <li key={item}>
-                      <button
-                        type="button"
-                        onClick={handleGetStarted}
-                        className="text-sm text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
-                      >
-                        {item}
-                      </button>
+                        {item.label}
+                      </a>
                     </li>
                   ))}
                 </ul>
@@ -706,42 +690,20 @@ export default function LandingPage() {
               <div className="flex items-center gap-2">
                 <Brand size="sm" accent="none" href="/" interactive={false} />
                 <span className="text-xs text-gray-500 dark:text-gray-600">
-                  © {new Date().getFullYear()} DevPulseX, Inc.
+                  © {new Date().getFullYear()} DevPulseX
                 </span>
               </div>
 
               {/* Social Links */}
               <div className="flex items-center gap-4">
                 <a
-                  href="https://github.com"
+                  href="https://github.com/HarshaTalatala"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
                   aria-label="GitHub"
                 >
                   <Github className="w-5 h-5" />
-                </a>
-                <a
-                  href="https://x.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
-                  aria-label="Twitter"
-                >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-                  </svg>
-                </a>
-                <a
-                  href="https://www.linkedin.com"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
-                  aria-label="LinkedIn"
-                >
-                  <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-                    <path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433c-1.144 0-2.063-.926-2.063-2.065 0-1.138.92-2.063 2.063-2.063 1.14 0 2.064.925 2.064 2.063 0 1.139-.925 2.065-2.064 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z" />
-                  </svg>
                 </a>
               </div>
             </div>
