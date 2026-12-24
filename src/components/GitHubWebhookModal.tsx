@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import FormModal from '@/components/ui/FormModal';
@@ -44,7 +44,7 @@ export default function GitHubWebhookModal({ open, onClose, project }: GitHubWeb
   const [connection, setConnection] = useState<ConnectWebhookResponse | null>(null);
 
   // Only when it opens: a refetch of the project must not wipe the secret, which is shown once
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     setRepo(project?.githubRepo ?? '');
     setEnvironment(project?.productionEnvironment ?? '');

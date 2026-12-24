@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { toast } from 'sonner';
 import FormModal from '@/components/ui/FormModal';
 import { Input } from '@/components/ui/Input';
@@ -22,7 +22,7 @@ export default function ProjectModal({ open, onClose, project, teams }: ProjectM
   const [name, setName] = useState('');
   const [teamId, setTeamId] = useState('');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     setName(project?.name ?? '');
     setTeamId(project ? String(project.teamId) : '');

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { toast } from 'sonner';
 import FormModal from '@/components/ui/FormModal';
 import { Input } from '@/components/ui/Input';
@@ -31,7 +31,7 @@ export default function UserModal({ open, onClose, user }: UserModalProps) {
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<Role>(Role.DEVELOPER);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     setName(user?.name ?? '');
     setEmail(user?.email ?? '');

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { toast } from 'sonner';
 import FormModal from '@/components/ui/FormModal';
 import { Input } from '@/components/ui/Input';
@@ -24,7 +24,7 @@ export default function CommitModal({ open, onClose, projects, users }: CommitMo
   const [projectId, setProjectId] = useState('');
   const [userId, setUserId] = useState('');
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     setMessage('');
     setProjectId('');

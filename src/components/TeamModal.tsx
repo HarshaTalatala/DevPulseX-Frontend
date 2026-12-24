@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { toast } from 'sonner';
 import FormModal from '@/components/ui/FormModal';
 import { Input } from '@/components/ui/Input';
@@ -21,7 +21,7 @@ export default function TeamModal({ open, onClose, team, users }: TeamModalProps
   const [name, setName] = useState('');
   const [memberIds, setMemberIds] = useState<number[]>([]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     setName(team?.name ?? '');
     setMemberIds(team?.memberIds ?? []);

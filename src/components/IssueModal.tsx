@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { useAuthStore } from '@/stores/auth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Select } from '@/components/ui/Select';
@@ -36,7 +36,7 @@ export default function IssueModal({ open, onClose, onSubmit, initial, projects,
   const currentUserId = useAuthStore((state) => state.user?.id);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     setValues({
       description: initial?.description ?? '',

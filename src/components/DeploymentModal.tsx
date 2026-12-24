@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { toast } from 'sonner';
 import FormModal from '@/components/ui/FormModal';
 import { Select } from '@/components/ui/Select';
@@ -37,7 +37,7 @@ export default function DeploymentModal({ open, onClose, deployment, projects }:
   const [projectId, setProjectId] = useState('');
   const [status, setStatus] = useState<DeploymentStatus>(DeploymentStatus.SUCCESS);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
     setProjectId(deployment ? String(deployment.projectId) : '');
     setStatus(deployment ? nextDeploymentStatuses[deployment.status][0] : DeploymentStatus.SUCCESS);
