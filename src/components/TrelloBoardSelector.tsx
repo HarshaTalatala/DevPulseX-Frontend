@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { handleApiError } from '@/lib/api/client';
 import { projectsApi } from '@/lib/api/projects';
 import { useProject } from '@/hooks/useProjects';
 import { useTrelloBoards } from '@/hooks/useTrello';
@@ -65,31 +66,27 @@ export default function TrelloBoardSelector({ projectId, onBoardChange }: Props)
       }
     },
     onError: (err: any) => {
-      const errMsg = err?.response?.data?.message || err?.message || 'Update failed';
-      toast.error(`Failed to update board mapping: ${errMsg}`);
+      toast.error(`Failed to update board mapping: ${handleApiError(err)}`);
     }
   });
 
-  const handleSave = async () => {
+  const handleSave = () => {
     if (!selectedBoardId) {
       toast.error('Please select a board to link.');
       return;
     }
-    await updateProjectMutation.mutateAsync(selectedBoardId);
+    updateProjectMutation.mutate(selectedBoardId); // onError shows the reason
   };
 
-  const handleUnlink = async () => {
-    await updateProjectMutation.mutateAsync(null);
-    setSelectedBoardId('');
-  };
+  const handleUnlink = () => updateProjectMutation.mutate(null);
 
   const boardOptions = useMemo(() => {
     if (!boards || !Array.isArray(boards)) return [] as Array<{ id: string; name: string }>;
     return boards.map((b: any) => ({ id: b.id, name: b.name }));
   }, [boards]);
 
-  const errorMessage = (error as any)?.response?.data?.message || (error as any)?.message || 'Unknown error';
-  const showRelinkAction = /token missing|re-link|reconnect/i.test(errorMessage);
+  const errorMessage = handleApiError(error);
+  const showRelinkAction = /re-link/i.test(errorMessage);
 
   if (!isTrelloLinked) {
     return (
@@ -132,7 +129,7 @@ export default function TrelloBoardSelector({ projectId, onBoardChange }: Props)
         </div>
 
         {/* Error panel */}
-        {error && (
+        {!!error && (
           <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-xs text-red-700 dark:text-red-400">
             <div className="flex items-center gap-1.5 font-bold mb-1">
               <AlertTriangle className="h-4 w-4 flex-shrink-0" />
@@ -202,7 +199,7 @@ export default function TrelloBoardSelector({ projectId, onBoardChange }: Props)
             ) : (
               <div className="text-[10px] text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg px-3 py-2 flex items-center gap-1.5">
                 <AlertTriangle className="h-3.5 w-3.5 flex-shrink-0" />
-                <span>You can preview boards, but only an **Admin** or **Manager** can link a board to this project.</span>
+                <span>You can preview boards, but only an <strong>Admin</strong> or <strong>Manager</strong> can link a board to this project.</span>
               </div>
             )}
           </div>

@@ -217,3 +217,26 @@ export interface ApiError {
   path: string;
   details?: string[] | null; // one line per invalid field
 }
+
+export interface TrelloBoard {
+  id: string;
+  name: string;
+}
+
+export interface TrelloCard {
+  id: string;
+  name: string;
+  desc: string;
+  labels: string[];
+  members: string[];
+}
+
+export interface TrelloBoardView {
+  lists: Array<{ listId: string; listName: string; cards: TrelloCard[] }>;
+}
+
+export interface TrelloSyncResult {
+  created: number;
+  updated: number;
+  ignored: number;
+}

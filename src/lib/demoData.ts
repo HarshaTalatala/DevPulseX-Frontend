@@ -11,22 +11,22 @@ export const demoTrelloBoardAggregates: Record<string, { lists: Array<{ listId: 
         listId: 'demo-api-backlog',
         listName: 'Backlog',
         cards: [
-          { id: 'demo-api-card-1', name: 'Document rate-limit behavior', desc: 'Add examples for clients and operators.', labels: ['Documentation'], memberIds: ['Bob Chen'] },
-          { id: 'demo-api-card-2', name: 'Review webhook retry policy', desc: 'Confirm retry windows before the next release.', labels: ['Review'], memberIds: [] },
+          { id: 'demo-api-card-1', name: 'Document rate-limit behavior', desc: 'Add examples for clients and operators.', labels: ['Documentation'], members: ['Bob Chen'] },
+          { id: 'demo-api-card-2', name: 'Review webhook retry policy', desc: 'Confirm retry windows before the next release.', labels: ['Review'], members: [] },
         ],
       },
       {
         listId: 'demo-api-progress',
         listName: 'In Progress',
         cards: [
-          { id: 'demo-api-card-3', name: 'Rate limiting middleware', desc: 'Protect auth endpoints from burst traffic.', labels: ['Engineering'], memberIds: ['Charlie Rao'] },
+          { id: 'demo-api-card-3', name: 'Rate limiting middleware', desc: 'Protect auth endpoints from burst traffic.', labels: ['Engineering'], members: ['Charlie Rao'] },
         ],
       },
       {
         listId: 'demo-api-done',
         listName: 'Done',
         cards: [
-          { id: 'demo-api-card-4', name: 'OAuth callback hardening', desc: 'Sanitize callback failures and recovery paths.', labels: ['Security'], memberIds: ['Alice Johnson'] },
+          { id: 'demo-api-card-4', name: 'OAuth callback hardening', desc: 'Sanitize callback failures and recovery paths.', labels: ['Security'], members: ['Alice Johnson'] },
         ],
       },
     ],
@@ -37,22 +37,22 @@ export const demoTrelloBoardAggregates: Record<string, { lists: Array<{ listId: 
         listId: 'demo-ui-planning',
         listName: 'Planning',
         cards: [
-          { id: 'demo-ui-card-1', name: 'Refresh onboarding empty states', desc: 'Make the first-run dashboard feel useful immediately.', labels: ['Design'], memberIds: ['Diana Kim'] },
+          { id: 'demo-ui-card-1', name: 'Refresh onboarding empty states', desc: 'Make the first-run dashboard feel useful immediately.', labels: ['Design'], members: ['Diana Kim'] },
         ],
       },
       {
         listId: 'demo-ui-progress',
         listName: 'In Progress',
         cards: [
-          { id: 'demo-ui-card-2', name: 'Dashboard responsive pass', desc: 'Check dense analytics layouts at tablet widths.', labels: ['Frontend'], memberIds: ['Eve Park'] },
-          { id: 'demo-ui-card-3', name: 'Theme flash on first paint', desc: 'Resolve the initial light-mode flicker.', labels: ['Bug'], memberIds: [] },
+          { id: 'demo-ui-card-2', name: 'Dashboard responsive pass', desc: 'Check dense analytics layouts at tablet widths.', labels: ['Frontend'], members: ['Eve Park'] },
+          { id: 'demo-ui-card-3', name: 'Theme flash on first paint', desc: 'Resolve the initial light-mode flicker.', labels: ['Bug'], members: [] },
         ],
       },
       {
         listId: 'demo-ui-done',
         listName: 'Shipped',
         cards: [
-          { id: 'demo-ui-card-4', name: 'Project list visual refresh', desc: 'Align cards with the monochrome dashboard language.', labels: ['Design'], memberIds: ['Alice Johnson'] },
+          { id: 'demo-ui-card-4', name: 'Project list visual refresh', desc: 'Align cards with the monochrome dashboard language.', labels: ['Design'], members: ['Alice Johnson'] },
         ],
       },
     ],
@@ -63,7 +63,7 @@ export const demoTrelloBoardAggregates: Record<string, { lists: Array<{ listId: 
         listId: 'demo-platform-queue',
         listName: 'Queue',
         cards: [
-          { id: 'demo-platform-card-1', name: 'Audit CI quality gates', desc: 'Review failing checks and owner coverage.', labels: ['DevOps'], memberIds: ['Charlie Rao'] },
+          { id: 'demo-platform-card-1', name: 'Audit CI quality gates', desc: 'Review failing checks and owner coverage.', labels: ['DevOps'], members: ['Charlie Rao'] },
         ],
       },
       { listId: 'demo-platform-done', listName: 'Completed', cards: [] },

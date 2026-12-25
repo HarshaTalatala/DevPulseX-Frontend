@@ -1,6 +1,7 @@
 "use client";
 
 import { useTrelloBoardAggregate, useSyncTrelloTasks } from '@/hooks/useTrello';
+import { handleApiError } from '@/lib/api/client';
 import { useAuthStore } from '@/stores/auth';
 import { useProject } from '@/hooks/useProjects';
 import { useState } from 'react';
@@ -32,6 +33,9 @@ export default function TrelloBoardViewer({ projectId, boardId }: Props) {
   const { data: project } = useProject(projectId);
   const effectiveBoardId = boardId ?? project?.trelloBoardId ?? undefined;
 
+  // The sync always reads the project's linked board, which may not be the one being previewed.
+  const isProjectBoard = !!effectiveBoardId && effectiveBoardId === project?.trelloBoardId;
+
   const { data, isLoading, error, refetch, isFetching } = useTrelloBoardAggregate(effectiveBoardId);
   const syncMutation = useSyncTrelloTasks();
 
@@ -47,13 +51,12 @@ export default function TrelloBoardViewer({ projectId, boardId }: Props) {
         <div className="flex flex-col gap-1">
           <span className="font-semibold text-sm">Sync Completed Successfully!</span>
           <span className="text-xs text-gray-600 dark:text-gray-300">
-            Created {result.created} new tasks, ignored {result.ignored} duplicates.
+            {result.created} new, {result.updated} updated, {result.ignored} unchanged.
           </span>
         </div>
       );
     } catch (err: any) {
-      const errorMsg = err?.response?.data?.message || err?.message || 'Sync failed';
-      toast.error(`Sync failed: ${errorMsg}`);
+      toast.error(`Sync failed: ${handleApiError(err)}`);
     }
   };
 
@@ -97,7 +100,7 @@ export default function TrelloBoardViewer({ projectId, boardId }: Props) {
   }
 
   if (error) {
-    const errorMessage = (error as any)?.response?.data?.message || (error as any)?.message || 'Unknown error';
+    const errorMessage = handleApiError(error);
     return (
       <motion.div 
         initial={{ opacity: 0, y: 10 }}
@@ -110,7 +113,7 @@ export default function TrelloBoardViewer({ projectId, boardId }: Props) {
         </div>
         <p className="text-sm text-red-700 dark:text-red-400 font-mono text-xs p-2 bg-red-100/50 dark:bg-red-950/20 rounded border border-red-200/30">{errorMessage}</p>
         <p className="text-xs text-gray-600 dark:text-gray-400 mt-3">
-          Make sure your server credentials are correct and that you have linked a Trello board to this project in the selector above.
+          Choose another board in the selector above, or re-link your Trello account in the Accounts tab.
         </p>
       </motion.div>
     );
@@ -127,9 +130,11 @@ export default function TrelloBoardViewer({ projectId, boardId }: Props) {
         className="p-10 text-center bg-neutral-50/50 dark:bg-white/[0.01] rounded-xl border border-dashed border-neutral-300 dark:border-white/10"
       >
         <Kanban className="h-8 w-8 text-gray-400 dark:text-gray-600 mx-auto mb-3" />
-        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1">No Trello board selected</h3>
+        <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-1">{effectiveBoardId ? 'This board has no open lists' : 'No Trello board selected'}</h3>
         <p className="text-sm text-gray-600 dark:text-gray-400 max-w-md mx-auto">
-          {projectId
+          {effectiveBoardId
+            ? 'Add a list on Trello, then refresh this page.'
+            : projectId
             ? 'Select a board for this project in the mapping settings to see its lists and cards.'
             : 'Choose a Trello board above to preview lists and cards from your linked account.'}
         </p>
@@ -190,8 +195,8 @@ export default function TrelloBoardViewer({ projectId, boardId }: Props) {
                   </div>
                   <button
                     onClick={handleSync}
-                    disabled={syncMutation.isPending || isFetching}
-                    className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-neutral-950 to-neutral-800 dark:from-white dark:to-neutral-100 hover:from-black dark:hover:from-neutral-200 text-white dark:text-black font-semibold text-sm shadow-md hover:shadow-lg hover:shadow-black/20 dark:hover:shadow-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 flex items-center justify-center gap-2 border-0"
+                    disabled={syncMutation.isPending || isFetching || !isProjectBoard}
+                    className="w-full py-2.5 px-4 rounded-lg bg-gradient-to-r from-neutral-950 to-neutral-800 dark:from-white dark:to-neutral-100 hover:from-black hover:to-neutral-800 dark:hover:from-neutral-200 dark:hover:to-neutral-100 text-white dark:text-black font-semibold text-sm shadow-md hover:shadow-lg hover:shadow-black/20 dark:hover:shadow-white/10 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 flex items-center justify-center gap-2 border-0"
                   >
                     {syncMutation.isPending ? (
                       <>
@@ -206,13 +211,15 @@ export default function TrelloBoardViewer({ projectId, boardId }: Props) {
                     )}
                   </button>
                   <p className="text-[10px] text-gray-500 dark:text-gray-400 text-center leading-normal">
-                    Imports Trello cards into your local DevPulseX Kanban board as tasks and auto-maps status columns.
+                    {isProjectBoard
+                      ? 'Imports cards as tasks and applies what changed on Trello since the last sync.'
+                      : 'This is a preview. Link the board to the project above to sync it.'}
                   </p>
                 </div>
               ) : (
                 <div className="text-xs text-amber-700 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 rounded-lg p-3 flex gap-2">
                   <AlertCircle className="h-4 w-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-                  <span>Only **Admins** or **Managers** have permission to synchronize Trello boards to local project tasks.</span>
+                  <span>Only <strong>Admins</strong> or <strong>Managers</strong> have permission to synchronize Trello boards to local project tasks.</span>
                 </div>
               )}
             </>
@@ -280,11 +287,11 @@ export default function TrelloBoardViewer({ projectId, boardId }: Props) {
                       )}
 
                       {/* Card Members */}
-                      {(card.memberIds?.length || 0) > 0 && (
+                      {(card.members?.length || 0) > 0 && (
                         <div className="mt-3 pt-2.5 border-t border-neutral-100 dark:border-white/10 flex items-center gap-1.5 flex-wrap">
                           <User className="h-3.5 w-3.5 text-gray-400 dark:text-gray-500" />
                           <div className="flex flex-wrap gap-1">
-                            {card.memberIds.map((member: string, idx: number) => (
+                            {card.members.map((member: string, idx: number) => (
                               <span 
                                 key={idx} 
                                 className="px-1.5 py-0.5 rounded bg-neutral-50 dark:bg-white/[0.02] text-gray-500 dark:text-gray-400 text-[9px] font-mono border border-neutral-200/30 dark:border-white/10"
