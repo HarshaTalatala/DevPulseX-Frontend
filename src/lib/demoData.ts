@@ -11,22 +11,22 @@ export const demoTrelloBoardAggregates: Record<string, { lists: Array<{ listId: 
         listId: 'demo-api-backlog',
         listName: 'Backlog',
         cards: [
-          { id: 'demo-api-card-1', name: 'Document rate-limit behavior', desc: 'Add examples for clients and operators.', labels: ['Documentation'], memberIds: ['Bob Chen'] },
-          { id: 'demo-api-card-2', name: 'Review webhook retry policy', desc: 'Confirm retry windows before the next release.', labels: ['Review'], memberIds: [] },
+          { id: 'demo-api-card-1', name: 'Document rate-limit behavior', desc: 'Add examples for clients and operators.', labels: ['Documentation'], members: ['Bob Chen'] },
+          { id: 'demo-api-card-2', name: 'Review webhook retry policy', desc: 'Confirm retry windows before the next release.', labels: ['Review'], members: [] },
         ],
       },
       {
         listId: 'demo-api-progress',
         listName: 'In Progress',
         cards: [
-          { id: 'demo-api-card-3', name: 'Rate limiting middleware', desc: 'Protect auth endpoints from burst traffic.', labels: ['Engineering'], memberIds: ['Charlie Rao'] },
+          { id: 'demo-api-card-3', name: 'Rate limiting middleware', desc: 'Protect auth endpoints from burst traffic.', labels: ['Engineering'], members: ['Charlie Rao'] },
         ],
       },
       {
         listId: 'demo-api-done',
         listName: 'Done',
         cards: [
-          { id: 'demo-api-card-4', name: 'OAuth callback hardening', desc: 'Sanitize callback failures and recovery paths.', labels: ['Security'], memberIds: ['Alice Johnson'] },
+          { id: 'demo-api-card-4', name: 'OAuth callback hardening', desc: 'Sanitize callback failures and recovery paths.', labels: ['Security'], members: ['Alice Johnson'] },
         ],
       },
     ],
@@ -37,22 +37,22 @@ export const demoTrelloBoardAggregates: Record<string, { lists: Array<{ listId: 
         listId: 'demo-ui-planning',
         listName: 'Planning',
         cards: [
-          { id: 'demo-ui-card-1', name: 'Refresh onboarding empty states', desc: 'Make the first-run dashboard feel useful immediately.', labels: ['Design'], memberIds: ['Diana Kim'] },
+          { id: 'demo-ui-card-1', name: 'Refresh onboarding empty states', desc: 'Make the first-run dashboard feel useful immediately.', labels: ['Design'], members: ['Diana Kim'] },
         ],
       },
       {
         listId: 'demo-ui-progress',
         listName: 'In Progress',
         cards: [
-          { id: 'demo-ui-card-2', name: 'Dashboard responsive pass', desc: 'Check dense analytics layouts at tablet widths.', labels: ['Frontend'], memberIds: ['Eve Park'] },
-          { id: 'demo-ui-card-3', name: 'Theme flash on first paint', desc: 'Resolve the initial light-mode flicker.', labels: ['Bug'], memberIds: [] },
+          { id: 'demo-ui-card-2', name: 'Dashboard responsive pass', desc: 'Check dense analytics layouts at tablet widths.', labels: ['Frontend'], members: ['Eve Park'] },
+          { id: 'demo-ui-card-3', name: 'Theme flash on first paint', desc: 'Resolve the initial light-mode flicker.', labels: ['Bug'], members: [] },
         ],
       },
       {
         listId: 'demo-ui-done',
         listName: 'Shipped',
         cards: [
-          { id: 'demo-ui-card-4', name: 'Project list visual refresh', desc: 'Align cards with the monochrome dashboard language.', labels: ['Design'], memberIds: ['Alice Johnson'] },
+          { id: 'demo-ui-card-4', name: 'Project list visual refresh', desc: 'Align cards with the monochrome dashboard language.', labels: ['Design'], members: ['Alice Johnson'] },
         ],
       },
     ],
@@ -63,7 +63,7 @@ export const demoTrelloBoardAggregates: Record<string, { lists: Array<{ listId: 
         listId: 'demo-platform-queue',
         listName: 'Queue',
         cards: [
-          { id: 'demo-platform-card-1', name: 'Audit CI quality gates', desc: 'Review failing checks and owner coverage.', labels: ['DevOps'], memberIds: ['Charlie Rao'] },
+          { id: 'demo-platform-card-1', name: 'Audit CI quality gates', desc: 'Review failing checks and owner coverage.', labels: ['DevOps'], members: ['Charlie Rao'] },
         ],
       },
       { listId: 'demo-platform-done', listName: 'Completed', cards: [] },
@@ -72,6 +72,7 @@ export const demoTrelloBoardAggregates: Record<string, { lists: Array<{ listId: 
 };
 import {
   DashboardDto,
+  DeliveryMetricsDto,
   DeploymentDto,
   DeploymentStatus,
   IssueDto,
@@ -114,18 +115,18 @@ export const demoTeams: TeamDto[] = [
 ];
 
 export const demoProjects: ProjectDto[] = [
-  { id: 1, name: 'API Service', teamId: 1, trelloBoardId: 'demo-board-api' },
+  { id: 1, name: 'API Service', teamId: 1, trelloBoardId: 'demo-board-api', githubRepo: 'devpulsex/backend-service', lastWebhookAt: isoDaysAgo(0, 9) },
   { id: 2, name: 'Dashboard UI', teamId: 2, trelloBoardId: 'demo-board-ui' },
   { id: 3, name: 'Analytics Engine', teamId: 3, trelloBoardId: null },
 ];
 
 export const demoTasks: TaskDto[] = [
-  { id: 1, title: 'Rate limiting middleware', description: 'Protect auth endpoints', projectId: 1, assignedUserId: 3, status: TaskStatus.IN_PROGRESS, dueDate: isoDaysAgo(-2) },
-  { id: 2, title: 'Dashboard onboarding flow', description: 'Improve first run guidance', projectId: 2, assignedUserId: 4, status: TaskStatus.REVIEW, dueDate: isoDaysAgo(-1) },
-  { id: 3, title: 'Hotfix deployment rollback', description: 'Post-mortem + patch', projectId: 3, assignedUserId: 2, status: TaskStatus.DONE, dueDate: isoDaysAgo(1) },
-  { id: 4, title: 'Trello sync parity', description: 'Map labels to task fields', projectId: 1, assignedUserId: 5, status: TaskStatus.TODO, dueDate: isoDaysAgo(3) },
-  { id: 5, title: 'Chart performance pass', description: 'Trim expensive renders', projectId: 2, assignedUserId: 4, status: TaskStatus.BLOCKED, dueDate: isoDaysAgo(0) },
-  { id: 6, title: 'Pipeline audit', description: 'Harden CI quality gates', projectId: 3, assignedUserId: 3, status: TaskStatus.IN_PROGRESS, dueDate: isoDaysAgo(2) },
+  { id: 1, title: 'Rate limiting middleware', description: 'Protect auth endpoints', projectId: 1, assignedUserId: 3, status: TaskStatus.IN_PROGRESS, dueDate: isoDaysAgo(-2).slice(0, 10) },
+  { id: 2, title: 'Dashboard onboarding flow', description: 'Improve first run guidance', projectId: 2, assignedUserId: 4, status: TaskStatus.REVIEW, dueDate: isoDaysAgo(-1).slice(0, 10) },
+  { id: 3, title: 'Hotfix deployment rollback', description: 'Post-mortem + patch', projectId: 3, assignedUserId: 2, status: TaskStatus.DONE, dueDate: isoDaysAgo(1).slice(0, 10) },
+  { id: 4, title: 'Trello sync parity', description: 'Map labels to task fields', projectId: 1, assignedUserId: 5, status: TaskStatus.TODO, dueDate: isoDaysAgo(3).slice(0, 10) },
+  { id: 5, title: 'Chart performance pass', description: 'Trim expensive renders', projectId: 2, assignedUserId: 4, status: TaskStatus.BLOCKED, dueDate: isoDaysAgo(0).slice(0, 10) },
+  { id: 6, title: 'Pipeline audit', description: 'Harden CI quality gates', projectId: 3, assignedUserId: 3, status: TaskStatus.IN_PROGRESS, dueDate: isoDaysAgo(2).slice(0, 10) },
 ];
 
 export const demoIssues: IssueDto[] = [
@@ -156,6 +157,15 @@ export const demoDeployments: DeploymentDto[] = [
   { id: 6, projectId: 2, status: DeploymentStatus.PENDING, timestamp: isoDaysAgo(0, 15) },
 ];
 
+const demoCommitsPerDay = (projectId: number): Record<string, number> => {
+  const perDay: Record<string, number> = {};
+  demoCommits.filter((c) => c.projectId === projectId).forEach((c) => {
+    const day = c.timestamp.slice(0, 10);
+    perDay[day] = (perDay[day] ?? 0) + 1;
+  });
+  return perDay;
+};
+
 export const demoProjectMetrics: ProjectMetricsDto[] = [
   {
     projectId: 1,
@@ -163,7 +173,7 @@ export const demoProjectMetrics: ProjectMetricsDto[] = [
     totalTasks: 2,
     tasksByStatus: { TODO: 1, IN_PROGRESS: 1, REVIEW: 0, DONE: 0, BLOCKED: 0 },
     totalCommits: 3,
-    commitsOverTime: { '2026-04-11': 0, '2026-04-12': 1, '2026-04-13': 0, '2026-04-14': 1, '2026-04-15': 0, '2026-04-16': 0, '2026-04-17': 1 },
+    commitsOverTime: demoCommitsPerDay(1),
     commitsPerUser: { '1': 1, '2': 1, '3': 1 },
     totalIssues: 2,
     issuesByStatus: { OPEN: 1, IN_PROGRESS: 1, RESOLVED: 0, CLOSED: 0 },
@@ -179,7 +189,7 @@ export const demoProjectMetrics: ProjectMetricsDto[] = [
     totalTasks: 2,
     tasksByStatus: { TODO: 0, IN_PROGRESS: 0, REVIEW: 1, DONE: 0, BLOCKED: 1 },
     totalCommits: 3,
-    commitsOverTime: { '2026-04-11': 1, '2026-04-12': 0, '2026-04-13': 0, '2026-04-14': 0, '2026-04-15': 1, '2026-04-16': 0, '2026-04-17': 1 },
+    commitsOverTime: demoCommitsPerDay(2),
     commitsPerUser: { '4': 2, '5': 1 },
     totalIssues: 2,
     issuesByStatus: { OPEN: 1, IN_PROGRESS: 0, RESOLVED: 0, CLOSED: 1 },
@@ -195,7 +205,7 @@ export const demoProjectMetrics: ProjectMetricsDto[] = [
     totalTasks: 2,
     tasksByStatus: { TODO: 0, IN_PROGRESS: 1, REVIEW: 0, DONE: 1, BLOCKED: 0 },
     totalCommits: 2,
-    commitsOverTime: { '2026-04-11': 0, '2026-04-12': 0, '2026-04-13': 1, '2026-04-14': 0, '2026-04-15': 0, '2026-04-16': 1, '2026-04-17': 0 },
+    commitsOverTime: demoCommitsPerDay(3),
     commitsPerUser: { '2': 1, '3': 1 },
     totalIssues: 1,
     issuesByStatus: { OPEN: 0, IN_PROGRESS: 0, RESOLVED: 1, CLOSED: 0 },
@@ -277,56 +287,68 @@ export const demoGithubInsights: GithubInsights = {
   mostActiveRepo: 'devpulsex/dashboard-ui',
   fetchedAt: new Date().toISOString(),
   avatarUrl: 'https://avatars.githubusercontent.com/u/9919?s=200&v=4',
-  profileUrl: 'https://github.com/github',
+  profileUrl: 'https://github.com/HarshaTalatala',
 };
 
 export const demoGithubRepositories: GithubRepository[] = [
   {
     id: 101,
     name: 'dashboard-ui',
-    fullName: 'devpulsex/dashboard-ui',
+    full_name: 'devpulsex/dashboard-ui',
     description: 'Next.js frontend for engineering analytics',
-    url: 'https://api.github.com/repos/devpulsex/dashboard-ui',
+    html_url: 'https://github.com/HarshaTalatala',
     language: 'TypeScript',
-    stars: 94,
-    forks: 17,
-    openIssues: 6,
-    isPrivate: false,
-    createdAt: isoDaysAgo(200),
-    updatedAt: isoDaysAgo(0),
-    defaultBranch: 'main',
+    stargazers_count: 94,
+    forks_count: 17,
+    open_issues_count: 6,
+    private: false,
+    updated_at: isoDaysAgo(0),
     topics: ['nextjs', 'analytics', 'dashboard'],
   },
   {
     id: 102,
     name: 'backend-service',
-    fullName: 'devpulsex/backend-service',
+    full_name: 'devpulsex/backend-service',
     description: 'Spring Boot backend APIs and integrations',
-    url: 'https://api.github.com/repos/devpulsex/backend-service',
+    html_url: 'https://github.com/HarshaTalatala',
     language: 'Java',
-    stars: 121,
-    forks: 22,
-    openIssues: 4,
-    isPrivate: false,
-    createdAt: isoDaysAgo(280),
-    updatedAt: isoDaysAgo(1),
-    defaultBranch: 'main',
+    stargazers_count: 121,
+    forks_count: 22,
+    open_issues_count: 4,
+    private: false,
+    updated_at: isoDaysAgo(1),
     topics: ['spring-boot', 'api', 'oauth'],
   },
   {
     id: 103,
     name: 'infra-observability',
-    fullName: 'devpulsex/infra-observability',
+    full_name: 'devpulsex/infra-observability',
     description: 'Deployment and telemetry configs',
-    url: 'https://api.github.com/repos/devpulsex/infra-observability',
+    html_url: 'https://github.com/HarshaTalatala',
     language: 'HCL',
-    stars: 54,
-    forks: 8,
-    openIssues: 2,
-    isPrivate: false,
-    createdAt: isoDaysAgo(320),
-    updatedAt: isoDaysAgo(2),
-    defaultBranch: 'main',
+    stargazers_count: 54,
+    forks_count: 8,
+    open_issues_count: 2,
+    private: false,
+    updated_at: isoDaysAgo(2),
     topics: ['terraform', 'infra', 'monitoring'],
   },
 ];
+
+// Sample numbers for the delivery cards; the backend computes the real ones
+export const demoDeliveryMetrics = (projectId: number | undefined, days: number): DeliveryMetricsDto => {
+  const finished = demoDeployments.filter(
+    (d) => (!projectId || d.projectId === projectId)
+      && (d.status === DeploymentStatus.SUCCESS || d.status === DeploymentStatus.FAILED)
+  );
+  const failed = finished.filter((d) => d.status === DeploymentStatus.FAILED).length;
+  return {
+    days,
+    deployments: finished.length,
+    failedDeployments: failed,
+    deploymentsPerWeek: Math.round(((finished.length - failed) * 700) / days) / 100,
+    leadTimeHours: finished.length ? 18.5 : null,
+    changeFailureRatePercent: finished.length ? Math.round((failed * 1000) / finished.length) / 10 : null,
+    recoveryTimeHours: failed ? 4 : null,
+  };
+};

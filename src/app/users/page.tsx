@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -12,10 +12,14 @@ import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
 import { StatCard } from '@/components/ui/StatCard';
 import { useUsers, useDeleteUser } from '@/hooks/useUsers';
+import { usePermissions } from '@/hooks/usePermissions';
+import UserModal from '@/components/UserModal';
+import { handleApiError } from '@/lib/api/client';
+import { isDemoMode } from '@/lib/demoMode';
 import { Plus, Trash2, Edit2, Users as UsersIcon, Shield, Code, Briefcase, Search, Mail } from 'lucide-react';
-import { getRoleColor } from '@/lib/utils';
+import { downloadCsv } from '@/lib/utils';
 import { toast } from 'sonner';
-import { Role } from '@/types';
+import { Role, UserDto } from '@/types';
 import { useAuthStore } from '@/stores/auth';
 
 export default function UsersPage() {
@@ -24,13 +28,18 @@ export default function UsersPage() {
   const { data: users, isLoading, isError, refetch } = useUsers();
   const deleteMutation = useDeleteUser();
 
-  // Check if user has permission to view this page
-  if (user && user.role !== Role.ADMIN && user.role !== Role.MANAGER) {
-    router.push('/dashboard');
-    return null;
-  }
+  const { isAdmin, canManage } = usePermissions();
+  const demoMode = isDemoMode();
+  const denied = !!user && !canManage;
+
+  // Only admins and managers may view this page
+  useEffect(() => {
+    if (denied) router.replace('/dashboard');
+  }, [denied, router]);
 
   // UI state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<UserDto | null>(null);
   const [search, setSearch] = useState('');
   const [roleFilter, setRoleFilter] = useState<string>('ALL');
   const [sortKey, setSortKey] = useState<'name' | 'email' | 'role'>('name');
@@ -38,13 +47,26 @@ export default function UsersPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  const openModal = (target: UserDto | null) => {
+    if (demoMode) {
+      toast.error('Demo mode is read-only');
+      return;
+    }
+    setEditingUser(target);
+    setModalOpen(true);
+  };
+
   const handleDelete = async (id: number, name: string) => {
+    if (demoMode) {
+      toast.error('Demo mode is read-only');
+      return;
+    }
     if (confirm(`Are you sure you want to delete user "${name}"?`)) {
       try {
         await deleteMutation.mutateAsync(id);
         toast.success('User deleted successfully');
       } catch (error) {
-        toast.error('Failed to delete user');
+        toast.error(handleApiError(error));
       }
     }
   };
@@ -94,6 +116,11 @@ export default function UsersPage() {
   }, [users, roleFilter, search, sortKey, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil((filtered?.length || 0) / pageSize));
+  // Deleting the last row of the last page must not leave an empty page
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
   const pageData = useMemo(() => {
     const start = (page - 1) * pageSize;
     return filtered.slice(start, start + pageSize);
@@ -114,6 +141,8 @@ export default function UsersPage() {
     { value: Role.MANAGER, label: 'Manager' },
     { value: Role.DEVELOPER, label: 'Developer' },
   ];
+
+  if (denied) return null;
 
   // Loading state
   if (isLoading) {
@@ -225,10 +254,10 @@ export default function UsersPage() {
                   Control user accounts, roles, and permissions
                 </p>
               </div>
-              <button className="w-full sm:w-auto px-5 py-2.5 bg-black dark:bg-white text-white dark:text-black rounded-lg font-medium hover:bg-gray-900 dark:hover:bg-gray-100 transition-all duration-200 flex items-center justify-center gap-2 border border-black dark:border-white text-sm">
+              {isAdmin && <button onClick={() => openModal(null)} disabled={demoMode} className="disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto px-5 py-2.5 bg-black dark:bg-white text-white dark:text-black rounded-lg font-medium hover:bg-gray-900 dark:hover:bg-gray-100 transition-all duration-200 flex items-center justify-center gap-2 border border-black dark:border-white text-sm">
                 <Plus className="h-4 w-4" />
                 <span>New User</span>
-              </button>
+              </button>}
             </div>
 
           {/* KPIs */}
@@ -321,14 +350,7 @@ export default function UsersPage() {
                         u.role,
                       ])
                     ];
-                    const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'\\"')}"`).join(',')).join('\n');
-                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-                    const url = URL.createObjectURL(blob);
-                    const a = document.createElement('a');
-                    a.href = url;
-                    a.download = 'users.csv';
-                    a.click();
-                    URL.revokeObjectURL(url);
+                    downloadCsv('users.csv', rows);
                   }}
                 >
                   Export
@@ -385,40 +407,41 @@ export default function UsersPage() {
                     </td>
                   </tr>
                 ) : (
-                  pageData.map((user) => (
-                    <tr key={user.id} className="hover:bg-gray-50 dark:hover:bg-neutral-900 transition-colors">
+                  pageData.map((row) => (
+                    <tr key={row.id} className="hover:bg-gray-50 dark:hover:bg-neutral-900 transition-colors">
                       <td className="px-3 sm:px-6 py-3 sm:py-4">
                         <span className="inline-flex items-center px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-md bg-gray-100 dark:bg-neutral-900 border border-gray-200 dark:border-neutral-800 text-[10px] sm:text-xs font-mono font-medium text-gray-700 dark:text-neutral-300">
-                          #{user.id}
+                          #{row.id}
                         </span>
                       </td>
-                      <td className="px-3 sm:px-6 py-3 sm:py-4 font-medium text-xs sm:text-sm text-black dark:text-white truncate max-w-[120px] sm:max-w-none">{user.name}</td>
+                      <td className="px-3 sm:px-6 py-3 sm:py-4 font-medium text-xs sm:text-sm text-black dark:text-white truncate max-w-[120px] sm:max-w-none">{row.name}</td>
                       <td className="px-3 sm:px-6 py-3 sm:py-4">
                         <div className="flex items-center gap-1.5 sm:gap-2 text-gray-600 dark:text-neutral-400">
                           <Mail className="h-3 w-3 sm:h-3.5 sm:w-3.5 flex-shrink-0" />
-                          <span className="text-xs sm:text-sm truncate max-w-[150px] sm:max-w-none">{user.email}</span>
+                          <span className="text-xs sm:text-sm truncate max-w-[150px] sm:max-w-none">{row.email}</span>
                         </div>
                       </td>
                       <td className="px-3 sm:px-6 py-3 sm:py-4">
                         <span className="inline-flex items-center px-2 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-xs font-medium border bg-black dark:bg-white border-black dark:border-white text-white dark:text-black">
-                          {user.role}
+                          {row.role}
                         </span>
                       </td>
                       <td className="px-3 sm:px-6 py-3 sm:py-4 text-right">
                         <div className="flex items-center gap-1 justify-end">
-                          <button
+                          {(isAdmin || row.role !== Role.ADMIN) && <button
+                            onClick={() => openModal(row)}
                             className="p-1.5 sm:p-2 hover:bg-gray-100 dark:hover:bg-neutral-900 rounded-lg transition-all duration-200 group"
-                            aria-label={`Edit user ${user.name}`}
+                            aria-label={`Edit user ${row.name}`}
                           >
                             <Edit2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 dark:text-neutral-500 group-hover:text-black dark:group-hover:text-white transition-colors" />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(user.id, user.name)}
+                          </button>}
+                          {isAdmin && row.id !== user?.id && <button
+                            onClick={() => handleDelete(row.id, row.name)}
                             className="p-1.5 sm:p-2 hover:bg-gray-100 dark:hover:bg-neutral-900 rounded-lg transition-all duration-200 group"
-                            aria-label={`Delete user ${user.name}`}
+                            aria-label={`Delete user ${row.name}`}
                           >
                             <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 dark:text-neutral-500 group-hover:text-black dark:group-hover:text-white transition-colors" />
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     </tr>
@@ -443,6 +466,7 @@ export default function UsersPage() {
           </div>
           </div>
         </div>
+        <UserModal open={modalOpen} onClose={() => setModalOpen(false)} user={editingUser} />
       </DashboardLayout>
     </ProtectedRoute>
   );

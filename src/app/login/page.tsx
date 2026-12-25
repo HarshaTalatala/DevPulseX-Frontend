@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/Input';
 import { Brand } from '@/components/ui/Brand';
 import { demoCurrentUser } from '@/lib/demoData';
 import { setDemoMode } from '@/lib/demoMode';
+import { handleApiError } from '@/lib/api/client';
 import { authApi } from '@/lib/api/auth';
 import { generateOAuthState, persistOAuthState, resolveOAuthRedirectUri } from '@/lib/oauthState';
 import { toast } from 'sonner';
@@ -43,15 +44,7 @@ export default function LoginPage() {
       toast.success('Welcome back!');
       router.push('/dashboard');
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : '';
-      // Backend returns 401 for wrong credentials, 400 for validation failures
-      if (msg.toLowerCase().includes('incorrect') || msg.toLowerCase().includes('401') || msg.toLowerCase().includes('unauthorized')) {
-        toast.error('Incorrect email or password. Please try again.');
-      } else if (msg) {
-        toast.error(msg);
-      } else {
-        toast.error('Login failed. Please check your credentials and try again.');
-      }
+      toast.error(handleApiError(error));
     }
   };
 
@@ -63,12 +56,7 @@ export default function LoginPage() {
       toast.success('Account created successfully!');
       router.push('/dashboard');
     } catch (error: unknown) {
-      const msg = error instanceof Error ? error.message : '';
-      if (msg) {
-        toast.error(msg);
-      } else {
-        toast.error('Registration failed. Please try again.');
-      }
+      toast.error(handleApiError(error));
     }
   };
 
@@ -138,7 +126,7 @@ export default function LoginPage() {
                       await authApi.prepareOAuthState('github', state);
 
                       const redirectUri = encodeURIComponent(resolveOAuthRedirectUri(process.env.NEXT_PUBLIC_GITHUB_REDIRECT_URI));
-                      const scope = encodeURIComponent('read:user,repo,user:email');
+                      const scope = encodeURIComponent('read:user user:email');
                       const url = `https://github.com/login/oauth/authorize?client_id=${githubClientId}&redirect_uri=${redirectUri}&scope=${scope}&state=${encodeURIComponent(state)}`;
                       window.location.href = url;
                     } catch {
@@ -203,16 +191,6 @@ export default function LoginPage() {
                     />
                   </div>
                   
-                  <div className="flex items-center justify-between text-sm">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input type="checkbox" className="rounded border-gray-300 dark:border-gray-700 text-black dark:text-white focus:ring-black dark:focus:ring-white" />
-                      <span className="text-gray-600 dark:text-gray-400">Remember me</span>
-                    </label>
-                    <button type="button" className="text-gray-900 dark:text-white hover:underline">
-                      Forgot password?
-                    </button>
-                  </div>
-
                   <Button 
                     type="submit" 
                     className="w-full h-11 text-sm font-semibold" 
@@ -249,23 +227,13 @@ export default function LoginPage() {
                     <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                     <Input
                       type="password"
-                      placeholder="Create a password"
+                      placeholder="Create a password (6+ characters)"
+                      minLength={6}
                       className="pl-10 h-11"
                       value={registerForm.password}
                       onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
                       required
                     />
-                  </div>
-
-                  <div className="text-xs text-gray-500 dark:text-gray-400">
-                    By creating an account, you agree to our{' '}
-                    <button type="button" className="text-gray-900 dark:text-white hover:underline">
-                      Terms of Service
-                    </button>{' '}
-                    and{' '}
-                    <button type="button" className="text-gray-900 dark:text-white hover:underline">
-                      Privacy Policy
-                    </button>
                   </div>
 
                   <Button 

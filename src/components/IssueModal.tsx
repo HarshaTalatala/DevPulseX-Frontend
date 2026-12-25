@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
+import { useAuthStore } from '@/stores/auth';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Select } from '@/components/ui/Select';
 import { Button } from '@/components/ui/Button';
@@ -32,20 +33,20 @@ export default function IssueModal({ open, onClose, onSubmit, initial, projects,
     userId: users?.[0]?.id ?? 0,
     status: IssueStatus.OPEN,
   });
+  const currentUserId = useAuthStore((state) => state.user?.id);
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (initial) {
-      setValues((prev) => ({
-        ...prev,
-        description: initial.description ?? '',
-        projectId: initial.projectId ?? projects?.[0]?.id ?? 0,
-        userId: initial.userId ?? users?.[0]?.id ?? 0,
-        status: initial.status ?? IssueStatus.OPEN,
-      }));
-    }
+  useLayoutEffect(() => {
+    if (!open) return;
+    setValues({
+      description: initial?.description ?? '',
+      projectId: initial?.projectId ?? projects?.[0]?.id ?? 0,
+      userId: initial?.userId ?? currentUserId ?? users?.[0]?.id ?? 0,
+      status: initial?.status ?? IssueStatus.OPEN,
+    });
+    // Only when it opens, so that a refetch does not discard what was typed
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initial, projects, users]);
+  }, [open, initial?.id]);
 
   const handleChange = (field: keyof IssueFormValues, value: any) => {
     setValues((v) => ({ ...v, [field]: value }));
@@ -57,6 +58,8 @@ export default function IssueModal({ open, onClose, onSubmit, initial, projects,
     try {
       await onSubmit(values);
       onClose();
+    } catch {
+      // The page already showed the error
     } finally {
       setSubmitting(false);
     }
@@ -84,7 +87,7 @@ export default function IssueModal({ open, onClose, onSubmit, initial, projects,
           <motion.div
             role="dialog"
             aria-modal
-            className="relative w-full max-w-lg rounded-2xl border border-white/10 bg-white/80 dark:bg-black/40 backdrop-blur-xl shadow-2xl overflow-hidden"
+            className="relative w-full max-w-lg rounded-2xl border border-white/10 bg-white/80 dark:bg-black/40 backdrop-blur-xl shadow-2xl max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden"
             initial={{ y: 40, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 20, opacity: 0, scale: 0.98 }}
@@ -106,7 +109,7 @@ export default function IssueModal({ open, onClose, onSubmit, initial, projects,
                     <p className="text-sm text-gray-600 dark:text-gray-400">Track bugs, tasks, or blockers.</p>
                   </div>
                 </div>
-                <button onClick={onClose} className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5">
+                <button type="button" aria-label="Close" onClick={onClose} className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5">
                   <X className="h-5 w-5 text-gray-500" />
                 </button>
               </div>
@@ -129,7 +132,7 @@ export default function IssueModal({ open, onClose, onSubmit, initial, projects,
                     label="Project"
                     value={values.projectId}
                     onChange={(e) => handleChange('projectId', Number(e.target.value))}
-                    options={(projects ?? []).map((p) => ({ value: p.id, label: p.name }))}
+                    options={(projects?.length ? projects : [{ id: 0, name: 'Create a project first' }]).map((p) => ({ value: p.id, label: p.name }))}
                   />
 
                   <Select
@@ -149,7 +152,7 @@ export default function IssueModal({ open, onClose, onSubmit, initial, projects,
 
                 <div className="pt-4 flex items-center justify-end gap-3">
                   <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-                  <Button type="submit" isLoading={submitting} variant="danger">
+                  <Button type="submit" isLoading={submitting} disabled={!projects?.length} variant="danger">
                     {initial?.id ? 'Save changes' : 'Report issue'}
                   </Button>
                 </div>

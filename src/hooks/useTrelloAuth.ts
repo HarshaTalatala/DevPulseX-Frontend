@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuthStore } from '@/stores/auth';
+import { isDemoMode } from '@/lib/demoMode';
 import { resolveOAuthRedirectUri } from '@/lib/oauthState';
 
 const TRELLO_API_KEY = process.env.NEXT_PUBLIC_TRELLO_API_KEY || '';
@@ -10,13 +11,6 @@ const createState = () => {
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
-};
-
-const writeStateCookie = (state: string) => {
-  // Double-submit cookie for CSRF/state validation (short-lived)
-  // SameSite=None required for cross-origin; Secure required with SameSite=None
-  const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-  document.cookie = `trello_state=${state}; Max-Age=600; Path=/; SameSite=None${secure}`;
 };
 
 export const useTrelloAuth = () => {
@@ -30,23 +24,28 @@ export const useTrelloAuth = () => {
       return;
     }
 
+    if (isDemoMode()) {
+      setError('Demo mode is read-only. Sign in to link your own Trello account.');
+      return;
+    }
+
     if (!TRELLO_API_KEY) {
       setError(
-        'Missing Trello API key. Set NEXT_PUBLIC_TRELLO_API_KEY in frontend/.env.local (see frontend/.env.local.example).'
+        'Trello is not configured: NEXT_PUBLIC_TRELLO_API_KEY is missing.'
       );
       return;
     }
 
     const state = createState();
     sessionStorage.setItem(STATE_KEY, state);
-    writeStateCookie(state);
 
     const params = new URLSearchParams({
       key: TRELLO_API_KEY,
       name: TRELLO_APP_NAME,
       expiration: '30days',
       response_type: 'token',
-      scope: 'read,write',
+      callback_method: 'fragment',
+      scope: 'read', // nothing here writes to Trello
       return_url: `${resolveOAuthRedirectUri(process.env.NEXT_PUBLIC_TRELLO_REDIRECT_URI)}?state=${state}`,
     });
 

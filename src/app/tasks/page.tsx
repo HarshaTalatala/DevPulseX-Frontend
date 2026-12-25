@@ -10,11 +10,14 @@ import { useProjects } from '@/hooks/useProjects';
 import { useUsers } from '@/hooks/useUsers';
 import { Plus, Trash2, Edit2, CheckSquare, Search, Grid3x3, List, Calendar, User, FolderKanban, Clock, Filter, Sparkles, TrendingUp } from 'lucide-react';
 import { TaskDto, TaskStatus } from '@/types';
-import { formatDate } from '@/lib/utils';
+import { formatDate, isOverdue } from '@/lib/utils';
 import { toast } from 'sonner';
 import { motion, AnimatePresence } from 'framer-motion';
 import TaskModal, { TaskFormValues } from '@/components/TaskModal';
 import { DndContext, DragEndEvent, useDraggable, useDroppable } from '@dnd-kit/core';
+import { useBoardSensors } from '@/hooks/useBoardSensors';
+import { usePermissions } from '@/hooks/usePermissions';
+import { handleApiError } from '@/lib/api/client';
 import { isDemoMode } from '@/lib/demoMode';
 
 type ViewMode = 'kanban' | 'list';
@@ -51,6 +54,8 @@ export default function TasksPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskDto | null>(null);
   const demoMode = isDemoMode();
+  const sensors = useBoardSensors();
+  const { isAdmin, canManage } = usePermissions();
 
   const handleDelete = async (id: number, title: string) => {
     if (demoMode) {
@@ -62,7 +67,7 @@ export default function TasksPage() {
         await deleteMutation.mutateAsync(id);
         toast.success('Task deleted successfully');
       } catch (error) {
-        toast.error('Failed to delete task');
+        toast.error(handleApiError(error));
       }
     }
   };
@@ -76,7 +81,7 @@ export default function TasksPage() {
       await transitionMutation.mutateAsync({ id, status });
       toast.success('Task status updated');
     } catch (error) {
-      toast.error('Failed to update task status');
+      toast.error(handleApiError(error));
     }
   };
 
@@ -95,8 +100,8 @@ export default function TasksPage() {
         await assignMutation.mutateAsync({ id: task.id, userId: Number(value) });
         toast.success('Assignee updated');
       }
-    } catch {
-      toast.error('Failed to update assignee');
+    } catch (error) {
+      toast.error(handleApiError(error));
     }
   };
 
@@ -113,11 +118,9 @@ export default function TasksPage() {
         await createMutation.mutateAsync(values);
         toast.success('Task created');
       }
-    } catch (e) {
-      toast.error('Failed to save task');
-    } finally {
-      setEditingTask(null);
-      setModalOpen(false);
+    } catch (error) {
+      toast.error(handleApiError(error));
+      throw error; // keeps the dialog open with what was typed
     }
   };
 
@@ -166,7 +169,7 @@ export default function TasksPage() {
       DONE: tasks?.filter(t => t.status === 'DONE').length || 0,
       BLOCKED: tasks?.filter(t => t.status === 'BLOCKED').length || 0,
     };
-    const overdue = tasks?.filter(t => t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'DONE').length || 0;
+    const overdue = tasks?.filter(t => isOverdue(t.dueDate) && t.status !== 'DONE').length || 0;
     
     return { total, byStatus, overdue };
   }, [tasks]);
@@ -285,7 +288,7 @@ export default function TasksPage() {
                 transition={{ duration: 0.5, delay: 0.2 }}
                 className="w-full sm:w-auto"
               >
-                <Button
+                {canManage && <Button
                   className="w-full sm:w-auto bg-gradient-to-r from-gray-900 to-gray-800 dark:from-white dark:to-gray-100 text-white dark:text-black hover:shadow-lg hover:shadow-gray-900/20 dark:hover:shadow-white/20 transition-all duration-300 border-0"
                   disabled={demoMode}
                   onClick={() => {
@@ -299,7 +302,7 @@ export default function TasksPage() {
                 >
                   <Plus className="h-4 w-4 mr-2" />
                   New Task
-                </Button>
+                </Button>}
               </motion.div>
             </div>
           </motion.div>
@@ -428,6 +431,7 @@ export default function TasksPage() {
           {filteredTasks && filteredTasks.length > 0 ? (
             viewMode === 'kanban' ? (
               <DndContext
+                sensors={sensors}
                 onDragEnd={(event: DragEndEvent) => {
                   if (demoMode) {
                     toast.error('Demo mode is read-only');
@@ -481,7 +485,7 @@ export default function TasksPage() {
                     
                           <div className="relative space-y-2 sm:space-y-3">
                             {statusTasks?.map((task, index) => {
-                              const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'DONE';
+                              const overdue = isOverdue(task.dueDate) && task.status !== 'DONE';
                               
                               return (
                                 <DraggableTaskCard
@@ -489,13 +493,13 @@ export default function TasksPage() {
                                   id={task.id}
                                   columnIndex={columnIndex}
                                   index={index}
-                                  isOverdue={!!isOverdue}
+                                  isOverdue={overdue}
                                   task={task}
-                                  onEdit={() => {
+                                  onEdit={canManage ? () => {
                                     setEditingTask(task);
                                     setModalOpen(true);
-                                  }}
-                                  onDelete={() => handleDelete(task.id, task.title)}
+                                  } : undefined}
+                                  onDelete={isAdmin ? () => handleDelete(task.id, task.title) : undefined}
                                   getProjectName={getProjectName}
                                   getUserName={getUserName}
                                 />
@@ -541,7 +545,7 @@ export default function TasksPage() {
                     </thead>
                     <tbody className="divide-y divide-gray-200/50 dark:divide-white/5">
                       {filteredTasks.map((task, index) => {
-                        const isOverdue = task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'DONE';
+                        const overdue = isOverdue(task.dueDate) && task.status !== 'DONE';
                         
                         return (
                           <motion.tr
@@ -579,6 +583,7 @@ export default function TasksPage() {
                                   {(task.assignedUserId ? getUserName(task.assignedUserId) : 'U').charAt(0).toUpperCase()}
                                 </motion.div>
                                 <select
+                                  disabled={!canManage}
                                   value={task.assignedUserId ?? ''}
                                   onChange={(e) => handleAssignChange(task, e.target.value)}
                                   className="text-xs sm:text-sm bg-white/60 dark:bg-black/40 backdrop-blur-sm border border-gray-200/50 dark:border-white/10 rounded-lg px-2 sm:px-3 py-1 sm:py-1.5 text-gray-900 dark:text-white hover:border-gray-300 dark:hover:border-white/20 transition-colors focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white/20"
@@ -606,7 +611,7 @@ export default function TasksPage() {
                             <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-center">
                               {task.dueDate ? (
                                 <span className={`text-xs sm:text-sm ${
-                                  isOverdue ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-900 dark:text-white'
+                                  overdue ? 'text-red-600 dark:text-red-400 font-medium' : 'text-gray-900 dark:text-white'
                                 }`}>
                                   {formatDate(task.dueDate)}
                                 </span>
@@ -615,23 +620,25 @@ export default function TasksPage() {
                               )}
                             </td>
                             <td className="px-3 sm:px-6 py-3 sm:py-4 whitespace-nowrap text-right">
-                              <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
-                                <motion.button
+                              <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity duration-200">
+                                {canManage && <motion.button
+                aria-label="Edit task"
                                   whileHover={{ scale: 1.1 }}
                                   whileTap={{ scale: 0.95 }}
                                   onClick={() => { setEditingTask(task); setModalOpen(true); }}
                                   className="p-2 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition-colors"
                                 >
                                   <Edit2 className="h-4 w-4 text-gray-600 dark:text-gray-400" />
-                                </motion.button>
-                                <motion.button
+                                </motion.button>}
+                                {isAdmin && <motion.button
+                aria-label="Delete task"
                                   whileHover={{ scale: 1.1 }}
                                   whileTap={{ scale: 0.95 }}
                                   onClick={() => handleDelete(task.id, task.title)}
                                   className="p-2 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors"
                                 >
                                   <Trash2 className="h-4 w-4 text-red-600 dark:text-red-400" />
-                                </motion.button>
+                                </motion.button>}
                               </div>
                             </td>
                           </motion.tr>
@@ -669,7 +676,7 @@ export default function TasksPage() {
                   ? 'Try adjusting your filters or search query to find what you\'re looking for'
                   : 'Get started by creating your first task and begin tracking your work'}
               </p>
-              {!searchQuery && statusFilter === 'ALL' && (
+              {!searchQuery && statusFilter === 'ALL' && canManage && (
                 <motion.div
                   initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
@@ -720,17 +727,17 @@ function DraggableTaskCard({
   index: number;
   columnIndex: number;
   isOverdue: boolean;
-  onEdit: () => void;
-  onDelete: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
   getProjectName: (id: number) => string;
   getUserName: (id: number) => string;
 }) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id });
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({ id });
   const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined;
 
   return (
     <div
-      ref={setNodeRef}
+      ref={(node) => { setNodeRef(node); setActivatorNodeRef(node); }}
       style={style}
       {...listeners}
       {...attributes}
@@ -750,23 +757,25 @@ function DraggableTaskCard({
             <h4 className="text-xs sm:text-sm font-semibold text-gray-900 dark:text-white line-clamp-2 flex-1 pr-2">
               {task.title}
             </h4>
-            <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200">
-              <motion.button
+            <div className="flex gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 [@media(hover:none)]:opacity-100 transition-all duration-200">
+              {onEdit && <motion.button
+                aria-label="Edit task"
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
                 onClick={(e) => { e.stopPropagation(); onEdit(); }}
                 className="p-1 sm:p-1.5 hover:bg-gray-100 dark:hover:bg-white/10 rounded-lg transition-colors"
               >
                 <Edit2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-gray-600 dark:text-gray-400" />
-              </motion.button>
-              <motion.button
+              </motion.button>}
+              {onDelete && <motion.button
+                aria-label="Delete task"
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.9 }}
                 onClick={(e) => { e.stopPropagation(); onDelete(); }}
                 className="p-1 sm:p-1.5 hover:bg-red-50 dark:hover:bg-red-950/20 rounded-lg transition-colors"
               >
                 <Trash2 className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-red-600 dark:text-red-400" />
-              </motion.button>
+              </motion.button>}
             </div>
           </div>
 

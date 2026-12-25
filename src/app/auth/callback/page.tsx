@@ -4,6 +4,7 @@ import { Suspense, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { authApi } from '@/lib/api/auth';
+import { handleApiError } from '@/lib/api/client';
 import { clearPersistedOAuthState, getPersistedOAuthState } from '@/lib/oauthState';
 import { useAuthStore } from '@/stores/auth';
 import { toast } from 'sonner';
@@ -17,19 +18,19 @@ function CallbackInner() {
   useEffect(() => {
     const code = params.get('code');
     const state = params.get('state');
-    const error = params.get('error');
     const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const error = params.get('error') || hashParams.get('error'); // Trello reports a refusal in the fragment
     const token = hashParams.get('token'); // Trello token lives in the URL fragment
     const isPopup = window.opener && window.opener !== window;
     const isGoogle = !!state && state.startsWith('google:');
     const isGitHub = !!state && state.startsWith('github:');
-    const isTrello = !!state && !isGoogle && !!token;
+    const isTrello = !!state && !isGoogle && !isGitHub;
     const expectedState = typeof window !== 'undefined' ? sessionStorage.getItem('trello_oauth_state') : null;
 
     // Add timeout protection (30 seconds)
     const timeoutId = setTimeout(() => {
       toast.error('Authentication is taking too long. Please try again.');
-      router.replace('/login');
+      router.replace(isTrello ? '/dashboard' : '/login');
     }, 30000);
 
     if (error) {
@@ -43,7 +44,7 @@ function CallbackInner() {
         }, window.location.origin);
         window.close();
       } else {
-        toast.error(`Authentication failed: ${error}`);
+        toast.error(isTrello ? 'Trello was not linked: access was not granted.' : `Authentication failed: ${error}`);
         router.replace(isTrello ? '/dashboard' : '/login');
       }
       return;
@@ -68,14 +69,11 @@ function CallbackInner() {
 
           // Clean up state artifacts
           sessionStorage.removeItem('trello_oauth_state');
-          const secure = window.location.protocol === 'https:' ? '; Secure' : '';
-          document.cookie = `trello_state=; Max-Age=0; Path=/; SameSite=None${secure}`;
           router.replace('/dashboard');
         } catch (e: any) {
           clearTimeout(timeoutId);
           
-          const errorMsg = e.response?.data?.message || e.message || 'Failed to link Trello account';
-          toast.error(`Trello linking failed: ${errorMsg}`);
+          toast.error(`Trello linking failed: ${handleApiError(e)}`);
           
           setTimeout(() => {
             router.replace('/dashboard');
@@ -102,10 +100,21 @@ function CallbackInner() {
 
     const provider = isGoogle ? 'google' : 'github';
     const expectedOauthState = getPersistedOAuthState(provider);
-    if (!expectedOauthState) {
-      console.warn(`Missing persisted ${provider} OAuth state; continuing with backend validation.`);
-    } else if (expectedOauthState !== state) {
-      console.warn(`Persisted ${provider} OAuth state does not match callback state; continuing with backend validation.`);
+    // A missing or different state means this browser did not start the flow, so the
+    // code could belong to someone else's account (login CSRF). The API cannot check
+    // this itself: third-party cookies are blocked between the two domains.
+    if (!expectedOauthState || expectedOauthState !== state) {
+      clearTimeout(timeoutId);
+      clearPersistedOAuthState(provider);
+      const error = 'Sign-in could not be verified. Please try again.';
+      if (isPopup && window.opener) {
+        window.opener.postMessage({ type: 'GOOGLE_AUTH_ERROR', error }, window.location.origin);
+        window.close();
+      } else {
+        toast.error(error);
+        router.replace('/login');
+      }
+      return;
     }
 
     // If opened in popup and it's Google OAuth, send code to parent window

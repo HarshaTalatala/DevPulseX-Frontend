@@ -93,6 +93,23 @@ export interface ProjectDto {
   name: string;
   teamId: number;
   trelloBoardId?: string | null;
+
+  // Read-only: set while a GitHub repository sends webhooks to this project
+  githubRepo?: string | null;
+  productionEnvironment?: string | null;
+  lastWebhookAt?: string | null;
+}
+
+export interface ConnectWebhookRequest {
+  repo: string; // owner/name
+  productionEnvironment?: string;
+}
+
+export interface ConnectWebhookResponse {
+  repo: string;
+  path: string;
+  secret: string; // shown once
+  events: string[];
 }
 
 // Task Types
@@ -119,9 +136,11 @@ export interface IssueDto {
 export interface CommitDto {
   id: number;
   projectId: number;
-  userId: number;
+  userId: number | null; // null when a pushed commit's author has no account here
   message: string;
   timestamp: string; // Instant as ISO string
+  sha?: string | null;
+  authorName?: string | null;
 }
 
 // Deployment Types
@@ -130,6 +149,8 @@ export interface DeploymentDto {
   projectId: number;
   status: DeploymentStatus;
   timestamp: string; // Instant as ISO string
+  sha?: string | null;
+  environment?: string | null;
 }
 
 // Dashboard Types
@@ -161,6 +182,17 @@ export interface UserMetricsDto {
   issuesByStatus: Record<string, number>;
 }
 
+// DORA metrics. The nullable ones are null when there is nothing to measure yet.
+export interface DeliveryMetricsDto {
+  days: number;
+  deployments: number;
+  failedDeployments: number;
+  deploymentsPerWeek: number;
+  leadTimeHours: number | null;
+  changeFailureRatePercent: number | null;
+  recoveryTimeHours: number | null;
+}
+
 export interface DashboardDto {
   totalProjects: number;
   totalUsers: number;
@@ -183,4 +215,28 @@ export interface ApiError {
   error: string;
   message: string;
   path: string;
+  details?: string[] | null; // one line per invalid field
+}
+
+export interface TrelloBoard {
+  id: string;
+  name: string;
+}
+
+export interface TrelloCard {
+  id: string;
+  name: string;
+  desc: string;
+  labels: string[];
+  members: string[];
+}
+
+export interface TrelloBoardView {
+  lists: Array<{ listId: string; listName: string; cards: TrelloCard[] }>;
+}
+
+export interface TrelloSyncResult {
+  created: number;
+  updated: number;
+  ignored: number;
 }

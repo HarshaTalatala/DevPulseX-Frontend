@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { shouldRetry } from '@/lib/api/client';
 import { githubApi, GithubInsights, GithubRepository } from '@/lib/api/github';
 import { demoGithubInsights, demoGithubRepositories } from '@/lib/demoData';
 import { isDemoMode } from '@/lib/demoMode';
@@ -12,7 +13,7 @@ export const useGithubInsights = () => {
     // Keep in cache for 10 minutes
     gcTime: 10 * 60 * 1000,
     // Retry on failure (GitHub API can be flaky)
-    retry: 3,
+    retry: shouldRetry(3),
     retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
   });
 };
@@ -24,6 +25,6 @@ export const useGithubRepositories = () => {
     // Repositories change less frequently - cache for 10 minutes
     staleTime: 10 * 60 * 1000,
     gcTime: 15 * 60 * 1000,
-    retry: 2,
+    retry: shouldRetry(2),
   });
 };

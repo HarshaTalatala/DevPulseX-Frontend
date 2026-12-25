@@ -5,6 +5,7 @@ import { ReactQueryDevtools } from '@tanstack/react-query-devtools';
 import { ThemeProvider } from 'next-themes';
 import { Toaster } from 'sonner';
 import { useState } from 'react';
+import { shouldRetry } from '@/lib/api/client';
 import './globals.css';
 
 export default function RootLayout({
@@ -20,7 +21,7 @@ export default function RootLayout({
         // Cache data for 10 minutes even if unused
         gcTime: 10 * 60 * 1000,
         // Retry failed requests up to 2 times
-        retry: 2,
+        retry: shouldRetry(2),
         // Don't refetch on window focus - better for SPA feel
         refetchOnWindowFocus: false,
         // Don't refetch on reconnect automatically

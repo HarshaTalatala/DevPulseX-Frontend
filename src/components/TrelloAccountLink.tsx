@@ -1,17 +1,32 @@
 "use client";
 
 import { useTrelloAuth } from '@/hooks/useTrelloAuth';
+import { useUnlinkTrelloAccount } from '@/hooks/useTrello';
+import { handleApiError } from '@/lib/api/client';
 import { useAuthStore } from '@/stores/auth';
+import { toast } from 'sonner';
 import { CheckCircle, Link as LinkIcon } from 'lucide-react';
 
 export default function TrelloAccountLink() {
   const { user } = useAuthStore();
   const { initiateTrelloLogin, error, loading } = useTrelloAuth();
 
+  const unlink = useUnlinkTrelloAccount();
+
   const isLinked = !!(user?.trelloId && user?.trelloUsername);
 
   const handleLink = () => {
     initiateTrelloLogin();
+  };
+
+  const handleUnlink = async () => {
+    if (!window.confirm('Unlink your Trello account? Tasks that were already imported stay.')) return;
+    try {
+      await unlink.mutateAsync();
+      toast.success('Trello account unlinked');
+    } catch (err) {
+      toast.error(handleApiError(err));
+    }
   };
 
   if (isLinked) {
@@ -29,15 +44,29 @@ export default function TrelloAccountLink() {
               </p>
             </div>
           </div>
-          <button
-            onClick={handleLink}
-            disabled={loading}
-            className="px-3 py-1.5 bg-neutral-950 hover:bg-black text-white dark:bg-white dark:text-black dark:hover:bg-neutral-100 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
-          >
-            <LinkIcon className="h-3.5 w-3.5" />
-            {loading ? 'Redirecting…' : 'Re-link'}
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handleLink}
+              disabled={loading}
+              className="px-3 py-1.5 bg-neutral-950 hover:bg-black text-white dark:bg-white dark:text-black dark:hover:bg-neutral-100 rounded-md text-xs font-medium inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+            >
+              <LinkIcon className="h-3.5 w-3.5" />
+              {loading ? 'Redirecting…' : 'Re-link'}
+            </button>
+            <button
+              onClick={handleUnlink}
+              disabled={unlink.isPending}
+              className="px-3 py-1.5 rounded-md text-xs font-medium border border-neutral-200 dark:border-white/10 text-gray-700 dark:text-gray-300 hover:bg-neutral-100 dark:hover:bg-white/5 transition-colors disabled:opacity-60"
+            >
+              {unlink.isPending ? 'Unlinking…' : 'Unlink'}
+            </button>
+          </div>
         </div>
+        {error && (
+          <div className="mt-3 p-2 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-700 rounded text-xs text-red-600 dark:text-red-400">
+            {error}
+          </div>
+        )}
       </div>
     );
   }

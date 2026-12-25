@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/DashboardLayout';
@@ -13,11 +13,15 @@ import { Select } from '@/components/ui/Select';
 import { StatCard } from '@/components/ui/StatCard';
 import { useDeployments, useDeleteDeployment } from '@/hooks/useDeployments';
 import { useProjects } from '@/hooks/useProjects';
-import { Calendar, CheckCircle2, Plus, Search, Trash2, XCircle, Rocket, TrendingUp } from 'lucide-react';
-import { formatDateTime, formatRelativeTime } from '@/lib/utils';
+import { Calendar, CheckCircle2, Edit2, Plus, Search, Trash2, XCircle, Rocket, TrendingUp } from 'lucide-react';
+import { downloadCsv, formatDateTime, formatRelativeTime } from '@/lib/utils';
 import { toast } from 'sonner';
-import { DeploymentStatus, ProjectDto } from '@/types';
+import { DeploymentDto, DeploymentStatus, ProjectDto } from '@/types';
 import { isDemoMode } from '@/lib/demoMode';
+import { handleApiError } from '@/lib/api/client';
+import { usePermissions } from '@/hooks/usePermissions';
+import DeliveryMetrics from '@/components/DeliveryMetrics';
+import DeploymentModal, { nextDeploymentStatuses } from '@/components/DeploymentModal';
 
 type SortKey = 'timestamp' | 'status' | 'project';
 
@@ -34,7 +38,19 @@ export default function DeploymentsPage() {
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editing, setEditing] = useState<DeploymentDto | null>(null);
+  const { isAdmin, canManage } = usePermissions();
   const demoMode = isDemoMode();
+
+  const openModal = (deployment: DeploymentDto | null) => {
+    if (demoMode) {
+      toast.error('Demo mode is read-only');
+      return;
+    }
+    setEditing(deployment);
+    setModalOpen(true);
+  };
 
   const getProjectName = (projectId: number) => {
     return projects?.find((p) => p.id === projectId)?.name || 'Unknown';
@@ -50,7 +66,7 @@ export default function DeploymentsPage() {
         await deleteMutation.mutateAsync(id);
         toast.success('Deployment deleted successfully');
       } catch (error) {
-        toast.error('Failed to delete deployment');
+        toast.error(handleApiError(error));
       }
     }
   };
@@ -60,7 +76,8 @@ export default function DeploymentsPage() {
     const total = deployments?.length || 0;
     const success = deployments?.filter((d) => d.status === DeploymentStatus.SUCCESS).length || 0;
     const failed = deployments?.filter((d) => d.status === DeploymentStatus.FAILED).length || 0;
-    const successRate = total ? Math.round((success / total) * 100) : 0;
+    const finished = success + failed;
+    const successRate = finished ? Math.round((success / finished) * 100) : 0;
     const last = deployments?.slice().sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
     return { total, success, failed, successRate, last };
   }, [deployments]);
@@ -89,6 +106,11 @@ export default function DeploymentsPage() {
   }, [deployments, statusFilter, projectFilter, search, sortKey, sortDir, projects]);
 
   const totalPages = Math.max(1, Math.ceil((filtered?.length || 0) / pageSize));
+  // Deleting the last row of the last page must not leave an empty page
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
   const pageData = useMemo(() => {
     const start = (page - 1) * pageSize;
     return filtered.slice(start, start + pageSize);
@@ -246,21 +268,22 @@ export default function DeploymentsPage() {
                   </h1>
                   <p className="text-xs sm:text-sm text-gray-600 dark:text-neutral-400 flex items-center gap-2">
                     <TrendingUp className="h-3.5 w-3.5" />
-                    Monitor every deployment across your projects in real-time
+                    Monitor every deployment across your projects
                   </p>
                 </div>
-                <motion.button
+                {canManage && <motion.button
+                  onClick={() => openModal(null)}
                   initial={{ opacity: 0, x: 20 }}
                   animate={{ opacity: 1, x: 0 }}
                   transition={{ duration: 0.6, delay: 0.2 }}
                   whileHover={{ scale: 1.02 }}
                   whileTap={{ scale: 0.98 }}
                   disabled={demoMode}
-                  className="w-full sm:w-auto px-5 py-2.5 bg-black dark:bg-white text-white dark:text-black rounded-lg font-medium hover:bg-gray-900 dark:hover:bg-gray-100 transition-all duration-200 flex items-center justify-center gap-2 border border-black dark:border-white text-sm"
+                  className="disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto px-5 py-2.5 bg-black dark:bg-white text-white dark:text-black rounded-lg font-medium hover:bg-gray-900 dark:hover:bg-gray-100 transition-all duration-200 flex items-center justify-center gap-2 border border-black dark:border-white text-sm"
                 >
                   <Plus className="h-4 w-4" />
                   <span>New Deployment</span>
-                </motion.button>
+                </motion.button>}
               </div>
             </motion.div>
 
@@ -336,6 +359,8 @@ export default function DeploymentsPage() {
               </motion.div>
             </div>
 
+            <DeliveryMetrics projectId={projectFilter === 'ALL' ? undefined : Number(projectFilter)} />
+
             {/* Controls - Vercel Style */}
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
@@ -385,14 +410,7 @@ export default function DeploymentsPage() {
                           new Date(d.timestamp).toISOString(),
                         ])
                       ];
-                      const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g,'\"')}"`).join(',')).join('\n');
-                      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-                      const url = URL.createObjectURL(blob);
-                      const a = document.createElement('a');
-                      a.href = url;
-                      a.download = 'deployments.csv';
-                      a.click();
-                      URL.revokeObjectURL(url);
+                      downloadCsv('deployments.csv', rows);
                     }}
                   >
                     Export
@@ -481,7 +499,16 @@ export default function DeploymentsPage() {
                             {formatRelativeTime(deployment.timestamp)}
                           </td>
                           <td className="px-3 sm:px-6 py-3 sm:py-4 text-right">
-                            <motion.button
+                            {canManage && nextDeploymentStatuses[deployment.status].length > 0 && <motion.button
+                              onClick={() => openModal(deployment)}
+                              whileHover={{ scale: 1.1 }}
+                              whileTap={{ scale: 0.9 }}
+                              className="p-1.5 sm:p-2 hover:bg-gray-100 dark:hover:bg-neutral-900 rounded-lg transition-all duration-200 group"
+                              aria-label={`Update deployment ${deployment.id}`}
+                            >
+                              <Edit2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 dark:text-neutral-500 group-hover:text-black dark:group-hover:text-white transition-colors" />
+                            </motion.button>}
+                            {isAdmin && <motion.button
                               onClick={() => handleDelete(deployment.id)}
                               whileHover={{ scale: 1.1 }}
                               whileTap={{ scale: 0.9 }}
@@ -489,7 +516,7 @@ export default function DeploymentsPage() {
                               aria-label={`Delete deployment ${deployment.id}`}
                             >
                               <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 dark:text-neutral-500 group-hover:text-black dark:group-hover:text-white transition-colors"/>
-                            </motion.button>
+                            </motion.button>}
                           </td>
                         </motion.tr>
                       ))}
@@ -562,6 +589,7 @@ export default function DeploymentsPage() {
             )}
           </div>
         </div>
+        <DeploymentModal open={modalOpen} onClose={() => setModalOpen(false)} deployment={editing} projects={projects} />
       </DashboardLayout>
     </ProtectedRoute>
   );

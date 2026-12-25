@@ -28,6 +28,8 @@ export const useCreateIssue = () => {
       return issuesApi.create(data);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['issues'] });
     },
   });
@@ -42,6 +44,8 @@ export const useUpdateIssue = () => {
       return issuesApi.update(id, data);
     },
     onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['issues'] });
       queryClient.invalidateQueries({ queryKey: ['issues', variables.id] });
     },
@@ -57,6 +61,8 @@ export const useTransitionIssueStatus = () => {
       return issuesApi.transitionStatus(id, status);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['issues'] });
     },
   });
@@ -71,6 +77,8 @@ export const useDeleteIssue = () => {
       return issuesApi.delete(id);
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+      queryClient.invalidateQueries({ queryKey: ['project-metrics'] });
       queryClient.invalidateQueries({ queryKey: ['issues'] });
     },
   });

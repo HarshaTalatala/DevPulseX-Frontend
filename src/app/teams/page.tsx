@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import DashboardLayout from '@/components/DashboardLayout';
 import { Card, CardContent } from '@/components/ui/Card';
@@ -12,6 +12,11 @@ import { Select } from '@/components/ui/Select';
 import { StatCard } from '@/components/ui/StatCard';
 import { useTeams, useDeleteTeam } from '@/hooks/useTeams';
 import { useUsers } from '@/hooks/useUsers';
+import { usePermissions } from '@/hooks/usePermissions';
+import TeamModal from '@/components/TeamModal';
+import { handleApiError } from '@/lib/api/client';
+import { isDemoMode } from '@/lib/demoMode';
+import { TeamDto } from '@/types';
 import { Plus, Trash2, Edit2, Users, Search, UserCheck, UserPlus, TrendingUp } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -19,8 +24,12 @@ export default function TeamsPage() {
   const { data: teams, isLoading, isError, refetch } = useTeams();
   const { data: users } = useUsers();
   const deleteMutation = useDeleteTeam();
+  const { isAdmin, canManage } = usePermissions();
+  const demoMode = isDemoMode();
 
   // UI state
+  const [modalOpen, setModalOpen] = useState(false);
+  const [editingTeam, setEditingTeam] = useState<TeamDto | null>(null);
   const [search, setSearch] = useState('');
   const [sortKey, setSortKey] = useState<'name' | 'members'>('name');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('asc');
@@ -28,13 +37,26 @@ export default function TeamsPage() {
   const [pageSize, setPageSize] = useState(10);
   const [memberFilter, setMemberFilter] = useState<string>('ALL');
 
+  const openModal = (team: TeamDto | null) => {
+    if (demoMode) {
+      toast.error('Demo mode is read-only');
+      return;
+    }
+    setEditingTeam(team);
+    setModalOpen(true);
+  };
+
   const handleDelete = async (id: number, name: string) => {
+    if (demoMode) {
+      toast.error('Demo mode is read-only');
+      return;
+    }
     if (confirm(`Are you sure you want to delete team "${name}"?`)) {
       try {
         await deleteMutation.mutateAsync(id);
         toast.success('Team deleted successfully');
       } catch (error) {
-        toast.error('Failed to delete team');
+        toast.error(handleApiError(error));
       }
     }
   };
@@ -94,6 +116,11 @@ export default function TeamsPage() {
   }, [teams, search, memberFilter, sortKey, sortDir]);
 
   const totalPages = Math.max(1, Math.ceil((filtered?.length || 0) / pageSize));
+  // Deleting the last row of the last page must not leave an empty page
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
   const pageData = useMemo(() => {
     const start = (page - 1) * pageSize;
     return filtered.slice(start, start + pageSize);
@@ -229,10 +256,10 @@ export default function TeamsPage() {
                   Organize users into teams for better project collaboration
                 </p>
               </div>
-              <button className="w-full sm:w-auto px-5 py-2.5 bg-black dark:bg-white text-white dark:text-black rounded-lg font-medium hover:bg-gray-900 dark:hover:bg-gray-100 transition-all duration-200 flex items-center justify-center gap-2 border border-black dark:border-white text-sm">
+              {canManage && <button onClick={() => openModal(null)} disabled={demoMode} className="disabled:opacity-50 disabled:cursor-not-allowed w-full sm:w-auto px-5 py-2.5 bg-black dark:bg-white text-white dark:text-black rounded-lg font-medium hover:bg-gray-900 dark:hover:bg-gray-100 transition-all duration-200 flex items-center justify-center gap-2 border border-black dark:border-white text-sm">
                 <Plus className="h-4 w-4" />
                 <span>New Team</span>
-              </button>
+              </button>}
             </div>
 
           {/* KPIs */}
@@ -397,19 +424,20 @@ export default function TeamsPage() {
                       </td>
                       <td className="px-3 sm:px-6 py-3 sm:py-4 text-right">
                         <div className="flex items-center gap-1 justify-end">
-                          <button
+                          {canManage && <button
+                            onClick={() => openModal(team)}
                             className="p-1.5 sm:p-2 hover:bg-gray-100 dark:hover:bg-neutral-900 rounded-lg transition-all duration-200 group"
                             aria-label={`Edit team ${team.name}`}
                           >
                             <Edit2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 dark:text-neutral-500 group-hover:text-black dark:group-hover:text-white transition-colors" />
-                          </button>
-                          <button
+                          </button>}
+                          {isAdmin && <button
                             onClick={() => handleDelete(team.id, team.name)}
                             className="p-1.5 sm:p-2 hover:bg-gray-100 dark:hover:bg-neutral-900 rounded-lg transition-all duration-200 group"
                             aria-label={`Delete team ${team.name}`}
                           >
                             <Trash2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-gray-400 dark:text-neutral-500 group-hover:text-black dark:group-hover:text-white transition-colors" />
-                          </button>
+                          </button>}
                         </div>
                       </td>
                     </tr>
@@ -434,6 +462,7 @@ export default function TeamsPage() {
           </div>
           </div>
         </div>
+        <TeamModal open={modalOpen} onClose={() => setModalOpen(false)} team={editingTeam} users={users} />
       </DashboardLayout>
     </ProtectedRoute>
   );

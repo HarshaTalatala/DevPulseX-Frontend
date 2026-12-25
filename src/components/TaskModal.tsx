@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/Input';
 import { Select } from '@/components/ui/Select';
@@ -38,20 +38,19 @@ export default function TaskModal({ open, onClose, onSubmit, initial, projects, 
   });
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    if (initial) {
-      setValues((prev) => ({
-        ...prev,
-        title: initial.title ?? '',
-        description: initial.description ?? '',
-        projectId: initial.projectId ?? projects?.[0]?.id ?? 0,
-        assignedUserId: initial.assignedUserId,
-        status: initial.status ?? TaskStatus.TODO,
-        dueDate: initial.dueDate,
-      }));
-    }
+  useLayoutEffect(() => {
+    if (!open) return;
+    setValues({
+      title: initial?.title ?? '',
+      description: initial?.description ?? '',
+      projectId: initial?.projectId ?? projects?.[0]?.id ?? 0,
+      assignedUserId: initial?.assignedUserId,
+      status: initial?.status ?? TaskStatus.TODO,
+      dueDate: initial?.dueDate,
+    });
+    // Only when it opens, so that a refetch does not discard what was typed
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initial, projects]);
+  }, [open, initial?.id]);
 
   const handleChange = (field: keyof TaskFormValues, value: any) => {
     setValues((v) => ({ ...v, [field]: value }));
@@ -63,6 +62,8 @@ export default function TaskModal({ open, onClose, onSubmit, initial, projects, 
     try {
       await onSubmit(values);
       onClose();
+    } catch {
+      // The page already showed the error
     } finally {
       setSubmitting(false);
     }
@@ -90,7 +91,7 @@ export default function TaskModal({ open, onClose, onSubmit, initial, projects, 
           <motion.div
             role="dialog"
             aria-modal
-            className="relative w-full max-w-lg rounded-2xl border border-white/10 bg-white/80 dark:bg-black/40 backdrop-blur-xl shadow-2xl overflow-hidden"
+            className="relative w-full max-w-lg rounded-2xl border border-white/10 bg-white/80 dark:bg-black/40 backdrop-blur-xl shadow-2xl max-h-[calc(100vh-2rem)] overflow-y-auto overflow-x-hidden"
             initial={{ y: 40, opacity: 0, scale: 0.98 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 20, opacity: 0, scale: 0.98 }}
@@ -107,7 +108,7 @@ export default function TaskModal({ open, onClose, onSubmit, initial, projects, 
                   </h2>
                   <p className="text-sm text-gray-600 dark:text-gray-400">Define task details, ownership, and timeline.</p>
                 </div>
-                <button onClick={onClose} className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5">
+                <button type="button" aria-label="Close" onClick={onClose} className="p-2 rounded-lg hover:bg-black/5 dark:hover:bg-white/5">
                   <X className="h-5 w-5 text-gray-500" />
                 </button>
               </div>
@@ -137,7 +138,7 @@ export default function TaskModal({ open, onClose, onSubmit, initial, projects, 
                     label="Project"
                     value={values.projectId}
                     onChange={(e) => handleChange('projectId', Number(e.target.value))}
-                    options={(projects ?? []).map((p) => ({ value: p.id, label: p.name }))}
+                    options={(projects?.length ? projects : [{ id: 0, name: 'Create a project first' }]).map((p) => ({ value: p.id, label: p.name }))}
                   />
 
                   <Select
@@ -172,7 +173,7 @@ export default function TaskModal({ open, onClose, onSubmit, initial, projects, 
 
                 <div className="pt-4 flex items-center justify-end gap-3">
                   <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
-                  <Button type="submit" isLoading={submitting}>
+                  <Button type="submit" isLoading={submitting} disabled={!projects?.length}>
                     {initial?.id ? 'Save changes' : 'Create task'}
                   </Button>
                 </div>
